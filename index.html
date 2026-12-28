@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CARAMBOLA 2099</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111827'/><path d='M5 20l6-9h9l7 9z' fill='%23ff2e63'/></svg>" />
+  </head>
+  <body>
+    <canvas id="juego"></canvas>
+    <div id="letreros" aria-hidden="true"></div>
+
+    <div id="marcador" hidden>
+      <div id="tablero"><strong id="puntos">0</strong><span id="cuenta">0 vehículos</span></div>
+      <div id="tacometro"><strong id="velocidad">0</strong><span>km/h</span></div>
+      <div id="aviso"></div>
+    </div>
+
+    <section id="inicio" class="pantalla" hidden>
+      <p class="hanzi" lang="zh">连环撞</p>
+      <h1>CARAMBOLA 2099</h1>
+      <button id="jugar" class="principal">Jugar</button>
+      <dl class="teclas">
+        <div><dt>W A S D</dt><dd>Manejar</dd></div>
+        <div><dt>Espacio</dt><dd>Freno de mano</dd></div>
+        <div><dt>Mouse</dt><dd>Mover la cámara</dd></div>
+        <div><dt>R</dt><dd>Reiniciar</dd></div>
+        <div><dt>Esc</dt><dd>Pausa</dd></div>
+        <div><dt>F3</dt><dd>Rendimiento y ajustes</dd></div>
+      </dl>
+    </section>
+
+    <section id="pausa" class="pantalla" hidden>
+      <h2>Pausa</h2>
+      <button id="continuar" class="principal">Continuar</button>
+      <button id="reiniciar">Reiniciar (R)</button>
+    </section>
+
+    <section id="final" class="pantalla" hidden>
+      <h2 id="final-titulo"></h2>
+      <p id="final-total"></p>
+      <table><tbody id="final-desglose"></tbody></table>
+      <button id="reintentar" class="principal">Reintentar (R)</button>
+    </section>
+
+    <aside id="panel" hidden>
+      <pre id="panel-datos"></pre>
+      <div class="botones">
+        <button id="copiar">Copiar reporte</button>
+        <button id="probar">Probar 40 vehículos</button>
+      </div>
+      <p id="panel-estado">Para usar los botones, pulsa Esc y se libera el mouse.</p>
+      <details open>
+        <summary>Ajustes del choque</summary>
+        <div id="panel-ajustes"></div>
+        <button id="restaurar">Restaurar valores</button>
+      </details>
+    </aside>
+
+    <div id="cargando">Cargando…</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
