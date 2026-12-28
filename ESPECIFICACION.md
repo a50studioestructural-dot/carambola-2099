@@ -1,0 +1,160 @@
+# CARAMBOLA 2099 (nombre provisional): especificación
+
+Documento de referencia del proyecto. Si algo cambia, se corrige aquí primero.
+Las marcas **[S]** son supuestos que tomó el desarrollador y se pueden cambiar.
+
+## 1. Objetivo
+
+Juego 3D de navegador para estrellar autos y provocar reacciones en cadena. Exagerado y espectacular, no realista. Debe aguantar muchas horas.
+
+- **CRUCE:** partidas de 30 a 60 s con reinicio inmediato.
+- **LIBRE:** manejo por la ciudad sin límite de tiempo.
+
+Ambos usan la misma ciudad y la misma física.
+
+**Ambientación:** megaciudad china futurista ficticia, con vialidades elevadas, neón, lluvia, rascacielos, hologramas y letreros en chino. Autos autónomos y vacíos: no hay personas. Marcas, autos, nombres e interfaz originales.
+
+## 2. Decisiones del usuario
+
+| Tema | Decisión |
+|---|---|
+| Juego anterior | Se borra; se empieza de cero |
+| Sensación de choque | Peso de cine: autos pesados que vuelan mucho solo con velocidad o explosiones |
+| Fase 1 | Incluye sonido básico de impacto, sacudida de cámara y cámara lenta |
+| Tráfico | Nunca frena ante un choque, en ningún modo |
+| Cruces fijos | 9, tres por zona, además de los generados por semilla |
+
+## 3. Tráfico
+
+- Sigue carriles y pasa a física completa al ser golpeado.
+- Nunca frena ni esquiva un choque.
+- **[S]** No hay semáforos: los autos están sincronizados y se cruzan sin tocarse hasta que yo intervengo.
+- **[S]** Cada intento de CRUCE tiene un número limitado de vehículos.
+- **[S]** Como nadie frena, en LIBRE una calle bloqueada daría choques y puntos infinitos. Para evitarlo:
+  - solo puntúan los choques que vienen de mi impacto, mientras su evento siga abierto;
+  - el evento se cierra 3 s después de la última acción que puntúa, con tope de 60 s;
+  - al cerrarse, los restos desaparecen cuando no los veo, o a los 10 s.
+
+## 4. Modo CRUCE
+
+1. Vista previa del cruce y su tráfico.
+2. Aceleración por la rampa de aproximación.
+3. Primer impacto: cámara lenta breve y control aéreo del auto destrozado.
+4. Cada auto chocado carga la barra de EXPLOSIÓN. Llena, se detona: lanza lo cercano y da otro impulso. Es recargable.
+5. Final: desglose de puntos, medalla, lugar en el ranking y reintentar.
+
+- **[S]** Termina tras 2 s de calma o a los 60 s del primer impacto.
+- **[S]** Empieza con media barra de nitro, porque antes del impacto no hay forma de cargarla.
+- **[S]** Cuando mi auto se detiene, la cámara voltea a ver la carambola.
+- **[S]** Después del primer impacto sigue entrando tráfico durante 8 s.
+- **[S]** Si pasan 20 s sin impacto, el intento termina con cero puntos.
+
+## 5. Modo LIBRE
+
+- Distrito de 1 x 1 km aproximadamente, mapa fijo, 3 zonas, rampas, atajos y saltos entre niveles.
+- Los 9 cruces están en el mapa y se activan al llegar.
+- CAOS en cualquier calle: mi auto se vuelve proyectil y suma puntos hasta quedarse sin impulso.
+- Coleccionables: letreros que romper y saltos especiales.
+- Reaparición inmediata tras destruir el auto.
+- **[S]** El auto se destruye solo con un choque brutal o una caída fuerte. No hay barra de vida.
+
+## 6. Puntos y combos
+
+- Cada vehículo vale según su tipo, una sola vez por evento.
+- **[S]** Un evento es un intento de CRUCE, un CAOS o, en LIBRE, un combo.
+- **[S]** Fórmula: `suma de (valor base x bono de carambola) x multiplicador`.
+  - Bono de carambola: +25 % por cada nivel de profundidad de la cadena.
+  - Multiplicador único, de x1 a x10: lo suben las acciones encadenadas y, con más fuerza, autobuses y tráileres.
+- También puntúan: rebase al ras, sentido contrario, derrape, salto, caer de nivel y explotar una pipa.
+- Combo: menos de 3 s entre acciones. Al terminar, los puntos se guardan.
+- **[S]** En CRUCE y en CAOS el multiplicador no se corta: todo el intento es un solo evento.
+- En LIBRE, estrellarme de frente contra un muro pierde el combo. **[S]** No aplica en CAOS.
+
+## 7. Nitro
+
+- Ganar puntos carga la barra; las acciones de riesgo la cargan más rápido.
+- Mantener la tecla la consume: más velocidad, campo de visión más abierto, estela y sonido.
+- Chocar con boost da más fuerza y más puntos (**[S]** +50 %).
+
+## 8. Recompensas
+
+- **Puntos:** solo para rankings; nunca se gastan.
+- **Créditos:** según puntos, medallas y retos. Compran autos, pintura y mejoras de nitro.
+- 10 autos con peso, velocidad, manejo y explosión distintos. Unos se compran, otros se desbloquean.
+- Meta: primer auto nuevo en unos 15 min; el último en unas 8 h.
+- Reto diario, 3 misiones rotativas y modificadores: lluvia, baja gravedad, hora pico y solo tráileres.
+- Misma semilla: mismo cruce y mismo tráfico.
+- **[S]** La llovizna visual es permanente. El modificador de lluvia es una tormenta con piso resbaloso.
+- **[S]** Los cruces por semilla calculan sus medallas según el valor de su tráfico y no tienen ranking propio, salvo el reto diario.
+- **[S]** El reto diario usa la fecha de mi computadora.
+
+## 9. Ranking y guardado
+
+- Top 10 por cruce, de CAOS, de mejor combo y de reto diario, con iniciales, auto, puntos y fecha.
+- Todo es personal y vive en el navegador, sin servidor ni cuentas.
+- Guardado automático con número de versión y migraciones.
+- Exportar e importar la partida en un archivo.
+- Prefijo de claves: `carambola2099:`
+
+## 10. Controles
+
+| Tecla | Acción |
+|---|---|
+| WASD | Manejo y control aéreo |
+| Shift | Nitro |
+| Espacio | Freno de mano |
+| Mouse | Cámara |
+| Clic izquierdo | Explosión |
+| E | Activar cruce o CAOS |
+| R | Reiniciar |
+| Esc | Pausa |
+| F3 | Panel de rendimiento |
+
+- Teclas reconfigurables. **[S]** Esc queda fija, porque el navegador la reserva para soltar el mouse.
+- **[S]** La cámara sigue al auto; el mouse la gira y se recentra sola.
+- **[S]** El nitro tendrá una tecla alterna, porque Shift puede activar las teclas especiales de Windows.
+
+## 11. Técnica
+
+- Vite, TypeScript, Three.js, Rapier y Vitest. Playwright solo para pruebas en navegador.
+- **[S]** `@types/three` solo como ayuda de desarrollo; no va dentro del juego.
+- Sitio 100 % estático. **[S]** Una vez cargado funciona sin internet; volver a abrirlo sí la necesita.
+- Modelos y sonidos generados por código. **[S]** Los letreros en chino usan las fuentes del sistema.
+- Meta: 60 fps a 1080p con 40 vehículos activos en una GTX 1080 Ti, sin trazado de rayos. **[S]** Se diseña para el peor caso: los 40 con física completa.
+- Calidad baja, media y alta.
+- Física a paso fijo, objetos reutilizados y geometría instanciada.
+- La ciudad se carga por sectores y solo simula lo cercano.
+- Puntos, precios y manejo en archivos de configuración.
+- **[S]** Daños: piezas que se desprenden y abolladuras simples.
+
+## 12. Publicación
+
+- GitHub Actions compila, prueba y publica `main` en GitHub Pages. La ruta base se toma del nombre del repositorio.
+- Dirección: `https://a50studioestructural-dot.github.io/carambola-2099/`
+- Una rama y un pull request por fase; los une el usuario.
+- Sin datos personales, claves ni nombres de empresas.
+- Los fps medidos en la nube no representan el equipo del usuario.
+
+## 13. Fases
+
+| Fase | Contenido | Trabajo |
+|---|---|---|
+| 1 Choque | Un cruce, un auto, tráfico, puntos, reinicio, panel F3, publicación, sonido básico, sacudida y cámara lenta | Un hilo |
+| 2 Mecánicas | Hilo A: nitro, control aéreo, explosión y pipa. Hilo B: carambolas y combos con pruebas | Dos hilos |
+| 3 Progreso | Guardado, rankings, créditos, 4 autos y teclas reconfigurables | Un hilo, salvo que convenga separar |
+| 4a Ciudad | Una zona completa con LIBRE, CAOS, rebase, derrape, sentido contrario y caída de nivel | Hasta tres hilos |
+| 4b Ciudad | Las otras dos zonas y los cruces que falten hasta 9 | Hasta tres hilos |
+| 5 Espectáculo | Neón, lluvia, daños, partículas, sonido completo y niveles de calidad | Hasta tres hilos |
+| 6 Contenido | 10 autos, misiones, reto diario, modificadores y semillas | Hasta tres hilos |
+| 7 Cierre | Menús, balance y rendimiento | Un hilo |
+
+Desde la Fase 2, los contratos compartidos se suben a `src/contratos/` antes de repartir. Los subagentes no los editan ni tocan archivos de otro hilo.
+
+## 14. Una fase está terminada cuando
+
+- Compila sin errores y pasan las pruebas existentes.
+- El juego abre en un navegador sin errores en consola, o se dice claramente que no se pudo abrir.
+- El pull request está listo para unir.
+- Se entrega: qué se hizo, qué probar, qué contar al jugar y qué falta.
+
+Al terminar una fase se detiene el trabajo hasta que el usuario la juegue. Si un error persiste tras 3 intentos, se detiene y se explica. Las funciones que no estén aquí solo se proponen.
