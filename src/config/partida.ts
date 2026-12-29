@@ -8,7 +8,7 @@ export const PARTIDA = {
   /** Tope desde el primer impacto. */
   limiteChoque: 60,
   /** Tras el primer impacto sigue llegando tráfico durante este tiempo. */
-  traficoExtra: 8,
-  /** Golpe contra un muro (m/s perdidos) que también destruye el auto. */
-  golpeMuro: 13,
+  traficoExtra: 5,
+  /** Rapidez (m/s) que hay que perder de golpe contra un muro para destruir el auto. Rozar no cuenta. */
+  golpeMuro: 20,
 };

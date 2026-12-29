@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
-import { sintetizarGrave, sintetizarMetal, sintetizarVidrio } from '../src/audio/sintesis';
+import { sintetizarEco, sintetizarExplosion, sintetizarMetal, sintetizarTurbo, sintetizarVidrio } from '../src/audio/sintesis';
 
 it('los sonidos generados son señales válidas, fuertes y terminan en silencio', () => {
-  for (const s of [sintetizarMetal(48000, 11), sintetizarGrave(48000), sintetizarVidrio(48000)]) {
+  for (const s of [
+    sintetizarMetal(48000, 11), sintetizarExplosion(48000, 5), sintetizarVidrio(48000), sintetizarTurbo(48000), sintetizarEco(48000, 0),
+  ]) {
     let max = 0;
     for (const x of s) max = Math.max(max, Math.abs(x));
     expect(s.every((x) => Number.isFinite(x))).toBe(true);

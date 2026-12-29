@@ -60,8 +60,8 @@ try {
   exigir(/copiado/.test(await pagina.textContent('#panel-estado')), 'copiar reporte');
   await pagina.click('#probar');
   await pagina.waitForTimeout(2500);
-  await pagina.waitForFunction(() => /Prueba de 40:/.test(document.getElementById('panel-estado').textContent), null, { timeout: 120000 });
-  exigir(await pagina.isVisible('#inicio'), 'la prueba de 40 termina y vuelve al inicio');
+  await pagina.waitForFunction(() => /Prueba de carga:/.test(document.getElementById('panel-estado').textContent), null, { timeout: 120000 });
+  exigir(await pagina.isVisible('#inicio'), 'la prueba de carga termina y vuelve al inicio');
 } catch (e) {
   errores.push(String(e));
 } finally {

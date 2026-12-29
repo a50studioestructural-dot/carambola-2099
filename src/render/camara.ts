@@ -18,6 +18,7 @@ export class Camara {
   /** Dónde está ocurriendo la carambola y cuánto la mira la cámara (0 a 1). */
   private readonly accion = new THREE.Vector3();
   private interes = 0;
+  private patada = 0;
   private readonly a = new THREE.Vector3();
   private readonly b = new THREE.Vector3();
 
@@ -29,6 +30,16 @@ export class Camara {
 
   sacudir(cantidad: number): void {
     this.trauma = Math.min(1, this.trauma + cantidad);
+  }
+
+  /** Acercamiento brusco del lente, para acompañar un golpe o el turbo. */
+  empujar(grados: number): void {
+    this.patada = THREE.MathUtils.clamp(this.patada + grados, -16, 16);
+  }
+
+  /** Rumbo de la vista (radianes), para manejar en relación con la cámara. */
+  get direccion(): number {
+    return this.rumbo + this.mouseX;
   }
 
   /** Avisa de un choque nuevo, para que la cámara no se pierda la acción. */
@@ -44,6 +55,7 @@ export class Camara {
     this.mouseX = this.mouseY = 0;
     this.accion.set(0, 0.5, 0);
     this.interes = 0;
+    this.patada = 0;
   }
 
   actualizar(dt: number, sim: Simulacion, objetivo: THREE.Vector3, rot: THREE.Quaternion): void {
@@ -52,7 +64,7 @@ export class Camara {
     if (sim.fase === 'vista' || sim.fase === 'prueba') {
       // Vaivén sobre la avenida, sin meterse entre los edificios.
       const a = Math.sin(this.reloj * 0.22) * 0.17;
-      this.cam.position.set(Math.sin(a) * 60, 36, Math.cos(a) * 60);
+      this.cam.position.set(Math.sin(a) * 66, 46, Math.cos(a) * 66);
       this.cam.lookAt(0, 0, 0);
       this.ajustarFov(55, 1);
       this.corte = true;
@@ -73,8 +85,11 @@ export class Camara {
     }
     const rapidez = Math.min(1, sim.velocidadJugador / ajustes.velocidadMax);
     // Cuando mi auto ya casi no se mueve, la cámara voltea a ver la carambola.
-    if (!manejando && (this.interes > 0 || (sim.velocidadJugador < 7 && sim.tiempoFase > 1))) {
-      this.interes = Math.min(1, this.interes + dt / 1.4);
+    if (!manejando && sim.tiempoFase > 1) {
+      // Mientras yo siga moviendo el auto, la vista se queda conmigo.
+      const mando = sim.fase === 'choque' && sim.mandos.acelerar + sim.mandos.frenar + Math.abs(sim.mandos.girar) > 0 && sim.control > 0;
+      const quieto = sim.velocidadJugador < 7 && !mando;
+      this.interes = THREE.MathUtils.clamp(this.interes + (quieto ? dt / 1.4 : mando ? -dt / 0.8 : 0), 0, 1);
     }
     const i = this.interes * this.interes * (3 - 2 * this.interes);
     const lejos = manejando ? 6.6 + rapidez * 1.6 : 15 + 17 * i;
@@ -93,7 +108,8 @@ export class Camara {
     this.pos.lerp(this.a, this.corte ? 1 : 1 - Math.exp(-(manejando ? 16 : 4.5) * dt));
     this.cam.position.copy(this.pos);
     this.cam.lookAt(this.mira);
-    this.ajustarFov(manejando ? 60 + rapidez * rapidez * 20 : 60, this.corte ? 1 : 1 - Math.exp(-5 * dt));
+    this.patada *= Math.exp(-3.2 * dt);
+    this.ajustarFov((manejando ? 60 + rapidez * rapidez * 20 + (sim.turbo > 0 ? 14 : 0) : 60) + this.patada, this.corte ? 1 : 1 - Math.exp(-5 * dt));
     this.corte = false;
 
     this.trauma = Math.max(0, this.trauma - dt * 1.3);
