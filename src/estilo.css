@@ -79,7 +79,9 @@ button:disabled, button:disabled:hover { background: #232b40; color: var(--suave
 #garaje-creditos { font-size: 1.5rem; font-weight: 700; color: #5dff8f; margin-bottom: .8rem; }
 #garaje-clase { font-size: 1.1rem; color: var(--cian); }
 #garaje-nombre { font-size: 3.2rem; }
-#garaje-texto { font-size: 1.2rem; min-height: 3.2em; }
+#garaje-texto { font-size: 1.2rem; min-height: 2.6em; }
+#garaje-especial { font-size: 1.15rem; min-height: 4em; }
+#garaje-especial b { display: block; font-size: 1.35rem; color: #ffd34d; }
 #garaje-stats { width: 100%; display: grid; gap: .55rem; font-size: 1.05rem; margin-bottom: .6rem; }
 #garaje-stats > div { display: grid; grid-template-columns: 7rem 1fr; align-items: center; }
 #garaje-stats .barra { margin: 0; }

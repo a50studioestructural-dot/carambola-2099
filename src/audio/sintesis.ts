@@ -129,6 +129,43 @@ export function sintetizarAviso(hz: number): Float32Array {
   return normalizar(s);
 }
 
+/** Descarga eléctrica: chasquido y zumbido que tiembla. */
+export function sintetizarRayo(hz: number): Float32Array {
+  const azar = crearAzar(77);
+  const n = Math.floor(hz * 0.8);
+  const s = new Float32Array(n);
+  let nivel = 1;
+  let previo = 0;
+  let fase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / hz;
+    if (i % Math.floor(hz / 90) === 0) nivel = 0.15 + azar() * 0.85;
+    const ruido = azar() * 2 - 1;
+    fase += (TAU * (70 + 900 * Math.exp(-t * 22))) / hz;
+    s[i] = ((ruido - previo) * 0.9 * nivel + Math.sign(Math.sin(fase)) * 0.4 * nivel) * Math.exp(-t * 6.5) + (ruido * Math.exp(-t * 90));
+    previo = ruido;
+  }
+  return normalizar(s);
+}
+
+/** Terremoto o reactor: retumbo largo y muy grave. */
+export function sintetizarRetumbo(hz: number): Float32Array {
+  const azar = crearAzar(41);
+  const n = Math.floor(hz * 2.6);
+  const s = new Float32Array(n);
+  let a = 0;
+  let b = 0;
+  let fase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / hz;
+    a += (azar() * 2 - 1 - a) * 0.03;
+    b += (a - b) * 0.05;
+    fase += (TAU * (34 + 26 * Math.exp(-t * 3))) / hz;
+    s[i] = Math.tanh((b * 9 + Math.sin(fase) * 0.9) * (0.75 + 0.25 * Math.sin(TAU * 9 * t)) * 1.6) * Math.min(1, t * 25) * Math.exp(-t * 2.1);
+  }
+  return normalizar(s);
+}
+
 /** Eco de una calle entre rascacielos. */
 export function sintetizarEco(hz: number, canal: number): Float32Array {
   const azar = crearAzar(90 + canal);

@@ -79,8 +79,10 @@ export class Hud {
 
   /** Letrero de un bonus, con su color. */
   gritar(pos: V3, texto: string, color: number): void {
+    // Si hay otro recién puesto, este sale más arriba para no encimarse.
+    const otros = this.letreros.filter((x) => x.vida > 1.3).length;
     const l = this.letreros[this.siguiente]!;
-    this.sumar(pos, 0, '', true);
+    this.sumar({ x: pos.x, y: pos.y + otros * 3, z: pos.z }, 0, '', true);
     l.vida = 2;
     l.el.textContent = texto;
     l.el.style.color = `#${color.toString(16).padStart(6, '0')}`;

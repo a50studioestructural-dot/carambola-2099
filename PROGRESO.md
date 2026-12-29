@@ -4,7 +4,8 @@
 
 - Fase 1 (Choque): aprobada por el usuario en la versión 0.2.0.
 - Fase 2 (Mecánicas): aprobada en la 0.3.1.
-- **Fase 3a (Autos): programada en la 0.4.0, falta que el usuario la juegue.**
+- Fase 3a (Autos): el usuario jugó la 0.4.0 y le gustó. Pidió una acción propia por auto.
+- **0.4.1: acciones programadas y medallas más difíciles. Falta que la juegue.**
 - Siguiente: Fase 3b (cruces nuevos, Top 10, pintura, mejoras, teclas y exportar). No empieza sin su visto bueno.
 
 ## Qué agrega la Fase 3a
@@ -49,6 +50,9 @@
 - `Combo` ya trae la regla de LIBRE (el combo se corta), probada pero sin usar todavía.
 - Un vuelo se mide como caída libre: descansar sobre un tráiler no da puntos.
 - La Fase 2 se hizo en un solo hilo, sin `src/contratos/`: todo tocaba el mismo auto y las mismas reglas.
+- Las acciones están en `src/sim/acciones.ts` y sus valores en `src/config/acciones.ts`. Se compararon con `AUTO=... medir`: en promedio dan de 650 a 860 mil puntos, sin un auto que domine.
+- En el arado y la bala, mi auto atraviesa a los vehículos y una regla los avienta; así nada lo frena.
+- El fuego se encoge cerca de la cámara para no tapar la pantalla.
 - Los bonus solo se activan con mi golpe o mi explosión: cuando la cadena los activaba sola, no hacer nada daba casi los mismos puntos que jugar.
 - Los objetos no chocan con los vehículos; se detectan por cercanía, para no frenar la carambola.
 - Las carrocerías se arman con `casco` (`src/render/piezas.ts`), una superficie curva entre cortes. `herramientas/galeria.mjs` las fotografía.
@@ -59,8 +63,8 @@
 ## Pendientes
 
 - Reporte F3 de la 0.3.0: 60 fps en una GTX 1060 con 60 vehículos (tarjeta: 5.29 ms).
-- Las medallas se calibraron con intentos automáticos; faltan los puntajes reales del usuario.
-- El rendimiento con los modelos nuevos falta medirlo en la computadora del usuario.
+- Reporte F3 de la 0.4.0: 60 fps, peores 59.5, tarjeta 3.47 ms.
+- Puntajes del usuario en la 0.4.0: unos 600 mil en cuatro intentos y 726 mil en uno. Faltan los de la 0.4.1, para fijar el puntaje que abre cada cruce.
 
 ## Bitácora
 
@@ -73,6 +77,7 @@
 - La jugó: explosión, pedazos y control aéreo bien; demasiado texto en pantalla. Corregido en 0.3.1.
 - Aprobó la 0.3.1 y pidió autos variados, vehículos bonus y más cosas que se rompan. Fase 3 partida en dos.
 - Fase 3a programada (0.4.0).
+- La jugó: autos y bonus aprobados; el bronce salía a la primera. Acciones y medallas nuevas en 0.4.1.
 
 ## Ideas del usuario para el modo LIBRE
 

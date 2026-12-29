@@ -2,7 +2,7 @@ import './estilo.css';
 import * as THREE from 'three';
 import { Sonido } from './audio/sonido';
 import { ajustes } from './config/ajustes';
-import type { IdAuto } from './config/autos';
+import { AUTOS, type IdAuto } from './config/autos';
 import { OBJETOS } from './config/objetos';
 import { PARTIDA } from './config/partida';
 import { COLOR_BONUS } from './config/vehiculos';
@@ -11,12 +11,18 @@ import { registrar } from './guardado/progreso';
 import { Camara } from './render/camara';
 import { Escena } from './render/escena';
 import { Garaje } from './render/garaje';
-import { DT, ID_JUGADOR, Simulacion, iniciarFisica, type Movil } from './sim/simulacion';
+import { DT, ID_JUGADOR, Simulacion, iniciarFisica } from './sim/simulacion';
+import type { V3 } from './sim/vec';
 import { Consejos, type Consejo } from './ui/consejos';
 import { Entrada } from './ui/entrada';
 import { MenuGaraje } from './ui/garaje';
 import { Hud } from './ui/hud';
 import { Panel } from './ui/panel';
+
+/** Color con que se anuncia y se dibuja la acción de cada auto. */
+const COLOR_ACCION: Record<IdAuto, number> = {
+  relampago: 0x7fc4ff, tractor: 0x7dff6b, ejecutivo: 0x4dffc3, bravio: 0xffc13d, rino: 0xff8a3c, centella: 0x4fe3ff, volcan: 0xff6a2a, titan: 0xff5252,
+};
 
 type Estado = 'menu' | 'jugando' | 'pausa' | 'garaje';
 
@@ -56,7 +62,8 @@ async function arrancar(): Promise<void> {
   const consejos = new Consejos(almacen);
   const entrada = new Entrada();
   let estado: Estado = 'menu';
-  const cohetes: { desde: THREE.Vector3; objetivo: Movil; t: number; dura: number }[] = [];
+  /** Cohetes y rocas en vuelo. */
+  const cohetes: { desde: THREE.Vector3; objetivo: { pos: V3 }; t: number; dura: number; tamano: number }[] = [];
   const garaje = new Garaje(escena.reflejo);
   const menuGaraje = new MenuGaraje(partida, {
     ver: (id) => garaje.mostrar(id),
@@ -67,6 +74,7 @@ async function arrancar(): Promise<void> {
   let desdeDetonacion = Infinity;
   let conNitro = false;
   let reloj = 0;
+  let siguienteEfecto = 0;
   let siguienteLlama = 0;
   let turnoLlama = 0;
   let mayorCarambola = 3;
@@ -218,7 +226,31 @@ async function arrancar(): Promise<void> {
       hacia.set(c.objetivo.pos.x, c.objetivo.pos.y, c.objetivo.pos.z);
       lado.copy(c.desde).lerp(hacia, k);
       lado.y += Math.sin(k * Math.PI) * 13;
-      escena.fuego.estela(lado);
+      escena.fuego.estela(lado, c.tamano);
+    }
+  }
+
+  /** Lo que se ve mientras dura la acción de mi auto. */
+  function animarAccion(dt: number): void {
+    const { acciones, jugador } = sim;
+    escena.rayos.actualizar(dt);
+    if (!acciones.activa || (siguienteEfecto -= dt) > 0) return;
+    siguienteEfecto = 0.03;
+    const { actual } = acciones;
+    if (actual === 'ejecutivo') {
+      for (const m of acciones.hackeados) escena.rayos.lanzar(escena.posJugador, m.pos, COLOR_ACCION.ejecutivo, 0.07, 0.17, 0.3);
+    } else if (actual === 'bravio' || actual === 'centella') {
+      for (const s of [-0.6, 0, 0.6]) escena.fuego.estela(hacia.set(s, 0, jugador.medio.z).applyQuaternion(escena.rotJugador).add(escena.posJugador), 0.85);
+    } else if (actual === 'tractor') {
+      // Hoja de energía al frente, a lo ancho del arado.
+      const { x, y } = hacia.set(-3.6, -0.3, -jugador.medio.z - 0.6).applyQuaternion(escena.rotJugador).add(escena.posJugador);
+      const desde = { x, y, z: hacia.z };
+      lado.set(3.6, -0.3, -jugador.medio.z - 0.6).applyQuaternion(escena.rotJugador).add(escena.posJugador);
+      escena.rayos.lanzar(desde, lado, COLOR_ACCION.tractor, 0.08, 0.42, 0.25);
+      escena.particulas.chispear(desde, jugador.velPrevia, 2);
+      escena.particulas.chispear(lado, jugador.velPrevia, 2);
+    } else if (actual === 'volcan' && acciones.tiempo < 0.9) {
+      escena.fuego.llama(escena.posJugador, false);
     }
   }
 
@@ -286,7 +318,25 @@ async function arrancar(): Promise<void> {
         hud.gritar(e.pos, nombre, color);
         if (e.cual === 'valores') escena.particulas.billetes(e.pos);
       } else if (e.clase === 'cohete') {
-        cohetes.push({ desde: new THREE.Vector3(e.desde.x, e.desde.y + 1.5, e.desde.z), objetivo: e.objetivo, t: -e.espera, dura: e.dura });
+        cohetes.push({ desde: new THREE.Vector3(e.desde.x, e.desde.y + 1.5, e.desde.z), objetivo: e.objetivo, t: -e.espera, dura: e.dura, tamano: 0.34 });
+      } else if (e.clase === 'roca') {
+        cohetes.push({ desde: new THREE.Vector3(e.desde.x, e.desde.y, e.desde.z), objetivo: { pos: e.hasta }, t: -e.espera, dura: e.dura, tamano: 1.1 });
+      } else if (e.clase === 'rayo') {
+        // Descarga entre vehículos y otra que baja del cielo.
+        escena.rayos.lanzar(e.desde, e.hasta, 0xcfeeff, 0.6, 0.26);
+        escena.rayos.lanzar({ x: e.hasta.x + 4, y: e.hasta.y + 38, z: e.hasta.z - 3 }, e.hasta, 0x6fb0ff, 0.6, 0.55, 2.6);
+        sonido.rayo(ubicar(e.hasta).donde);
+        camara.sacudir(0.25);
+      } else if (e.clase === 'accionAuto') {
+        const { accion } = AUTOS[e.cual];
+        hud.gritar(e.pos, accion.toUpperCase(), COLOR_ACCION[e.cual]);
+        if (e.cual === 'titan') {
+          sonido.retumbo();
+          for (const [r, t] of [[20, 0.5], [34, 0.8], [46, 1.1]] as const) escena.fuego.anillo(e.pos, COLOR_ACCION.titan, r, t);
+          camara.sacudir(1);
+        } else if (e.cual === 'volcan') sonido.retumbo();
+        else if (e.cual === 'tractor' || e.cual === 'bravio' || e.cual === 'centella') sonido.turbo();
+        else if (e.cual === 'ejecutivo') sonido.rayo(0, 1.8);
       } else if (e.clase === 'barraLlena') {
         sonido.barraLlena();
       } else if (e.clase === 'detonacion') {
@@ -371,9 +421,10 @@ async function arrancar(): Promise<void> {
       escena.actualizar(acumulado / DT);
       avivar(dt * tiempo);
       volarCohetes(dt * tiempo);
+      animarAccion(dt * tiempo);
       escena.animar(reloj);
       escena.particulas.actualizar(dt * tiempo, ajustes.gravedad);
-      escena.fuego.actualizar(dt * tiempo);
+      escena.fuego.actualizar(dt * tiempo, camara.cam.position);
       sonido.actualizar(
         estado === 'jugando' && sim.fase === 'aproximacion',
         sim.velocidadJugador / sim.velocidadAuto, sim.mandos.acelerar, sim.turbo > 0 || sim.nitroActivo, sim.nitroActivo, tiempo,

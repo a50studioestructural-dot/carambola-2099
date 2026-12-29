@@ -67,6 +67,9 @@ export class MenuGaraje {
     $('garaje-clase').textContent = `${a.clase}, ${IDS_AUTO.indexOf(this.actual) + 1} de ${IDS_AUTO.length}`;
     $('garaje-nombre').textContent = a.nombre;
     $('garaje-texto').textContent = a.descripcion;
+    const nombre = document.createElement('b');
+    nombre.textContent = a.accion;
+    $('garaje-especial').replaceChildren(nombre, a.accionTexto);
     [...$('garaje-stats').querySelectorAll('i')].forEach((b, i) => { b.style.transform = `scaleX(${MEDIDAS[i]![1](a) / TOPES[i]!})`; });
     const boton = $<HTMLButtonElement>('garaje-accion');
     const falta = a.precio === undefined ? 0 : a.precio - p.creditos;
