@@ -11,9 +11,15 @@
     <div id="letreros" aria-hidden="true"></div>
 
     <div id="marcador" hidden>
-      <div id="tablero"><strong id="puntos">0</strong><span id="cuenta">0 vehículos</span></div>
+      <div id="tablero"><strong id="puntos">0</strong><span id="cuenta">0 vehículos</span>
+        <div id="combo" hidden><b id="mult">x1.0</b><div class="barra"><i id="combo-nivel"></i></div></div>
+      </div>
       <div id="tacometro"><strong id="velocidad">0</strong><span>km/h</span></div>
-      <div id="control" hidden><span>Control</span><div><i id="control-nivel"></i></div></div>
+      <div id="barras">
+        <div id="explosion" hidden><span>Explosión (clic)</span><div class="barra"><i id="explosion-nivel"></i></div></div>
+        <div id="nitro" hidden><span>Nitro (Shift)</span><div class="barra"><i id="nitro-nivel"></i></div></div>
+        <div id="control" hidden><span>Control (WASD)</span><div class="barra"><i id="control-nivel"></i></div></div>
+      </div>
       <div id="aviso"></div>
     </div>
 
@@ -23,6 +29,8 @@
       <button id="jugar" class="principal">Jugar</button>
       <dl class="teclas">
         <div><dt>W A S D</dt><dd>Manejar, también después de chocar</dd></div>
+        <div><dt>Shift</dt><dd>Nitro, también con clic derecho</dd></div>
+        <div><dt>Clic</dt><dd>Explosión, con la barra llena</dd></div>
         <div><dt>Espacio</dt><dd>Freno de mano</dd></div>
         <div><dt>Mouse</dt><dd>Mover la cámara</dd></div>
         <div><dt>R</dt><dd>Reiniciar</dd></div>

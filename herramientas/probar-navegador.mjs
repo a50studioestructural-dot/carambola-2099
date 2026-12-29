@@ -35,12 +35,22 @@ try {
   await pagina.waitForTimeout(1500);
   const rodando = await leer();
   exigir(rodando.z < 197, 'el auto avanza en tiempo real');
+  await pagina.keyboard.down('ShiftLeft');
+  await pagina.waitForTimeout(700);
+  await pagina.keyboard.up('ShiftLeft');
+  exigir((await pagina.evaluate(() => window.carambola.sim.nitro)) < 0.5, 'Shift gasta nitro');
   // El resto del intento se adelanta por pasos: sin tarjeta gráfica, en tiempo real tardaría minutos.
   let fin = rodando;
+  let detono = false;
   for (let i = 0; i < 90 && fin.fase !== 'final'; i++) {
     await pagina.evaluate(() => window.carambola.avanzar(1));
     fin = await leer();
+    if (!detono && await pagina.evaluate(() => window.carambola.sim.carga >= 1 && window.carambola.sim.fase === 'choque')) {
+      await pagina.mouse.click(300, 60);
+      detono = await pagina.evaluate(() => window.carambola.sim.detonaciones === 1);
+    }
   }
+  exigir(detono, 'clic detona la explosión');
   exigir(fin.fase === 'final', 'el intento termina');
   await pagina.keyboard.up('KeyW');
   await pagina.evaluate(() => window.carambola.reanudar());

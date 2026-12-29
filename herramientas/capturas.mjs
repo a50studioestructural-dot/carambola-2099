@@ -25,14 +25,20 @@ await foto('a-vista');
 await pagina.keyboard.press('KeyR');
 await avanzar(espera || 0.02);
 await pagina.keyboard.down('KeyW');
-await avanzar(2.4);
+await avanzar(1.6);
+await pagina.keyboard.down('ShiftLeft');
+await avanzar(0.5);
 await foto('b-rampa');
+await pagina.keyboard.up('ShiftLeft');
 let e = '';
 for (let i = 0; i < 400 && !e.startsWith('choque') && !e.startsWith('final'); i++) e = await avanzar(0.05);
 console.log(e);
 await avanzar(0.15);
 await foto('c-impacto');
-for (const [n, s] of [['d', 0.7], ['e', 0.8], ['f', 1.2], ['g', 3], ['h', 5]]) { console.log(n, await avanzar(s)); await foto(`${n}-choque`); }
+for (const [n, s, clic] of [['d', 0.7], ['e', 0.8], ['f', 1.2], ['g', 1.5, true], ['h', 0.5], ['j', 4]]) {
+  if (clic) { await pagina.evaluate(() => { window.carambola.sim.carga = 1; }); await pagina.mouse.click(900, 300); await avanzar(0.35); await foto('g0-detona'); }
+  console.log(n, await avanzar(s)); await foto(`${n}-choque`);
+}
 for (let i = 0; i < 80 && !e.startsWith('final'); i++) e = await avanzar(1);
 console.log(e);
 await foto('i-final');

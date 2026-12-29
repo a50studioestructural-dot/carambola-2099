@@ -138,6 +138,32 @@ const constructores: Record<TipoVehiculo, () => Modelo> = {
       h,
     );
   },
+  pipa() {
+    const { largo: l, ancho: a, alto: h } = VEHICULOS.pipa;
+    const m = l / 2;
+    const radio = (h - 1.1) / 2;
+    const tanque = (r: number, largo: number, z: number, color: number) =>
+      pintar(new THREE.CylinderGeometry(r, r, largo, 18).rotateX(Math.PI / 2).scale(a / 2 / radio, 1, 1).translate(0, 1.1 + radio, z), color);
+    return unir(
+      [
+        silueta([[-m, 0.5], [-m, 1.6], [-m + 0.5, 2.7], [-m + 2.3, 2.9], [-m + 2.3, 0.5]], a - 0.1, METAL),
+        silueta([[-m - 0.02, 1.6], [-m + 0.36, 2.5], [-m + 0.7, 2.5], [-m + 0.7, 1.6]], a - 0.3, VIDRIO, 0.02),
+        tanque(radio, l - 2.9, 1.35, PINTURA),
+        // Franjas negras de peligro.
+        ...[-1.9, 1.3, 4.5].map((z) => tanque(radio + 0.02, 0.45, z, LLANTA)),
+        caja(a - 0.6, 0.35, l - 1.5, 0, 0.85, 0.6, LLANTA),
+        caja(0.8, 0.12, l - 5, 0, h - 0.02, 1.35, METAL),
+        ...ruedas(a, 0.52, [-m + 1.3, -m + 3.6, m - 2.7, m - 1.4]),
+      ],
+      [
+        caja(a - 0.4, 0.14, 0.08, 0, 1.0, -m - 0.05, FARO),
+        caja(a - 0.3, 0.14, 0.08, 0, 1.0, m + 0.02, CALAVERA),
+        caja(0.05, 0.14, l - 3.2, a / 2 + 0.03, 1.1 + radio, 1.35, 0xff3b1f),
+        caja(0.05, 0.14, l - 3.2, -a / 2 - 0.03, 1.1 + radio, 1.35, 0xff3b1f),
+      ],
+      h,
+    );
+  },
 };
 
 export const crearModelo = (tipo: TipoVehiculo): Modelo => constructores[tipo]();

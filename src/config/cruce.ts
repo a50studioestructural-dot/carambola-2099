@@ -27,7 +27,7 @@ export interface DatosCruce {
 
 export const CRUCE: DatosCruce = {
   // Elegida midiendo: entrar a fondo casi siempre choca, pero el momento cambia mucho el resultado.
-  semilla: 2107,
+  semilla: 2100,
   vehiculos: 60,
   periodo: 15,
   velocidad: { x: 17, z: 15 },

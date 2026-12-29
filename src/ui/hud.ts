@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { ajustes } from '../config/ajustes';
+import { PUNTUACION } from '../config/puntuacion';
 import { VEHICULOS } from '../config/vehiculos';
 import type { Simulacion } from '../sim/simulacion';
 import type { V3 } from '../sim/vec';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 export const numero = (n: number): string => Math.round(n).toLocaleString('es-MX');
+
+/** Mantiene un letrero dentro de la pantalla. */
+const dentro = (x: number, margen: number): number => Math.min(1 - margen, Math.max(margen, x));
 
 interface Letrero { el: HTMLElement; pos: THREE.Vector3; vida: number }
 
@@ -19,8 +23,10 @@ export class Hud {
   private readonly puntos = $('puntos');
   private readonly cuenta = $('cuenta');
   private readonly aviso = $('aviso');
-  private readonly control = $('control');
-  private readonly nivel = $('control-nivel');
+  private readonly barras = Object.fromEntries((['explosion', 'nitro', 'control'] as const).map((b) => [b, { caja: $(b), nivel: $(`${b}-nivel`) }]));
+  private readonly combo = $('combo');
+  private readonly mult = $('mult');
+  private readonly comboNivel = $('combo-nivel');
 
   constructor() {
     const capa = $('letreros');
@@ -41,6 +47,7 @@ export class Hud {
     if (this.aviso.textContent === texto) return;
     this.aviso.textContent = texto;
     this.aviso.classList.toggle('turbo', texto === 'TURBO');
+    this.aviso.classList.toggle('detonar', texto.startsWith('Clic'));
   }
 
   limpiar(): void {
@@ -48,19 +55,32 @@ export class Hud {
     for (const l of this.letreros) { l.vida = 0; l.el.style.opacity = '0'; }
   }
 
-  sumar(pos: V3, puntos: number): void {
+  private llenar(cual: 'explosion' | 'nitro' | 'control', cuanto: number, visible: boolean): void {
+    const b = this.barras[cual]!;
+    b.caja.hidden = !visible;
+    b.caja.classList.toggle('llena', cuanto >= 1);
+    b.nivel.style.transform = `scaleX(${cuanto})`;
+  }
+
+  sumar(pos: V3, puntos: number, nota = '', grande = puntos >= 2000): void {
     const l = this.letreros[this.siguiente]!;
     this.siguiente = (this.siguiente + 1) % this.letreros.length;
     l.pos.set(pos.x, pos.y + 2, pos.z);
     l.vida = 1.3;
-    l.el.textContent = `+${numero(puntos)}`;
-    l.el.classList.toggle('grande', puntos >= 2000);
+    l.el.textContent = nota ? `${nota} +${numero(puntos)}` : `+${numero(puntos)}`;
+    l.el.classList.toggle('grande', grande);
   }
 
   actualizar(dt: number, sim: Simulacion, camara: THREE.Camera, ancho: number, alto: number): void {
     this.velocidad.textContent = String(Math.round(sim.velocidadJugador * 3.6));
-    this.control.hidden = sim.fase !== 'choque';
-    this.nivel.style.transform = `scaleX(${sim.control / ajustes.controlDuracion})`;
+    const choque = sim.fase === 'choque';
+    this.llenar('explosion', sim.carga, choque);
+    this.llenar('nitro', sim.nitro, choque || sim.fase === 'aproximacion');
+    this.llenar('control', sim.control / ajustes.controlDuracion, choque);
+    const { combo } = sim.marcador;
+    this.combo.hidden = !choque || combo.cadena === 0;
+    this.mult.textContent = `x${combo.multiplicador.toFixed(1)}`;
+    this.comboNivel.style.transform = `scaleX(${combo.resta / PUNTUACION.combo.ventana})`;
     this.mostrado += (sim.marcador.total - this.mostrado) * (1 - Math.exp(-9 * dt));
     if (Math.abs(sim.marcador.total - this.mostrado) < 5) this.mostrado = sim.marcador.total;
     this.puntos.textContent = numero(this.mostrado);
@@ -71,23 +91,29 @@ export class Hud {
       l.vida -= dt;
       l.pos.y += dt * 2.2;
       this.v.copy(l.pos).project(camara);
-      const visible = l.vida > 0 && this.v.z < 1;
+      const visible = l.vida > 0 && this.v.z < 1 && Math.abs(this.v.x) < 1.15 && Math.abs(this.v.y) < 0.95;
       l.el.style.opacity = visible ? String(Math.min(1, l.vida * 2.5)) : '0';
-      if (visible) l.el.style.transform = `translate(${((this.v.x + 1) / 2) * ancho}px, ${((1 - this.v.y) / 2) * alto}px) translate(-50%, -50%)`;
+      if (visible) l.el.style.transform = `translate(${dentro((this.v.x + 1) / 2, 0.13) * ancho}px, ${((1 - this.v.y) / 2) * alto}px) translate(-50%, -50%)`;
     }
   }
 
   resultado(sim: Simulacion, sinImpacto: boolean): void {
-    const filas = sim.marcador.desglose();
-    const n = sim.marcador.vehiculos;
+    const m = sim.marcador;
+    const n = m.vehiculos;
+    const filas = m.desglose().map((f) => {
+      const d = VEHICULOS[f.tipo];
+      return [f.cantidad === 1 ? d.nombre : d.plural, `${f.cantidad} × ${numero(d.puntos)}`, numero(f.puntos)];
+    });
+    if (m.bonos > 0) filas.push(['Carambolas', m.carambolaMayor > 1 ? `la mayor, de ${m.carambolaMayor}` : 'golpe con impulso', numero(m.bonos)]);
+    if (m.acciones > 0) filas.push(['Vuelos y pipas', '', numero(m.acciones)]);
+    if (n > 0) filas.push(['Multiplicador', '', `x${m.combo.multiplicador.toFixed(1)}`]);
     $('final-titulo').textContent = sinImpacto ? 'Se acabó el tiempo' : n === 0 ? 'No le diste a nadie' : `${n} ${n === 1 ? 'vehículo destrozado' : 'vehículos destrozados'}`;
     $('final-total').textContent = numero(sim.marcador.total);
     const tabla = $('final-desglose');
     tabla.replaceChildren(
       ...filas.map((f) => {
         const tr = document.createElement('tr');
-        const d = VEHICULOS[f.tipo];
-        for (const t of [f.cantidad === 1 ? d.nombre : d.plural, `${f.cantidad} × ${numero(d.puntos)}`, numero(f.puntos)]) {
+        for (const t of f) {
           const td = document.createElement('td');
           td.textContent = t;
           tr.append(td);
