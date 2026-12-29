@@ -30,6 +30,11 @@ Ambos usan la misma ciudad y la misma física.
 | Cámara lenta | Aprobada como está |
 | Tras jugar la 0.2.0 | Golpes, explosiones y control aprobados; más pedazos volando y volumen al 80 % |
 | Pantalla | Poco texto: cada instrucción sale al centro una sola vez; las barras no llevan letrero |
+| Autos | Deportivos, sedanes, camionetas, camiones y tractores, que se vean bien. Diseños y nombres propios: sin marcas reales |
+| Vehículos bonus | En el tráfico; al chocarlos hacen algo extra que provoca más caos |
+| Cómo se consiguen los autos | Unos con créditos y otros con medallas |
+| Cruces nuevos | Se abren al superar cierta cantidad de puntos: alcanzable, pero no a la primera |
+| Cosas que se rompen | Postes, barriles, casetas, paraderos y peatones. **[S]** Los peatones son robots, porque no hay personas en escena |
 | Modo LIBRE | El usuario irá mandando ideas; se anotan en `PROGRESO.md` y se deciden al llegar a la Fase 4 |
 | Cruces fijos | 9, tres por zona, además de los generados por semilla |
 
@@ -61,6 +66,17 @@ Ambos usan la misma ciudad y la misma física.
 - **[S]** La barra de EXPLOSIÓN se llena con 8 vehículos; cada uso pide 5 más. Con la barra llena, el intento espera 4 s de calma en lugar de 2.
 - **[S]** Los vehículos que lanza mi explosión dan puntos, pero no recargan su propia barra.
 - **[S]** Si pasan 20 s sin impacto, el intento termina con cero puntos.
+
+**Vehículos bonus.** Hay uno de cada uno y llevan un rombo encima. Solo responden a mi golpe o a mi explosión, una vez por intento:
+
+| Bonus | Qué hace |
+|---|---|
+| Pirotécnico | Dispara 6 cohetes que hacen explotar vehículos cercanos |
+| Imán | Atrae lo que lo rodea y luego explota |
+| Blindado | Da 250 créditos y 5,000 puntos |
+| Batería | Llena el nitro, la explosión y el control |
+
+**Objetos.** Postes, barriles, barriles explosivos, robots, botes, bancas, casetas y paradas dan puntos, no frenan a nadie y no cuentan como primer impacto.
 
 ## 5. Modo LIBRE
 
@@ -97,6 +113,21 @@ Ambos usan la misma ciudad y la misma física.
 - **Puntos:** solo para rankings; nunca se gastan.
 - **Créditos:** según puntos, medallas y retos. Compran autos, pintura y mejoras de nitro.
 - 10 autos con peso, velocidad, manejo y explosión distintos. Unos se compran, otros se desbloquean.
+- **[S]** Los primeros 8 autos:
+
+| Auto | Tipo | Cómo se consigue |
+|---|---|---|
+| Relámpago | Deportivo | Inicial |
+| Don Tractor | Tractor | Medalla de bronce |
+| Ejecutivo | Sedán | 8,000 créditos |
+| Bravío | Gran turismo | 20,000 créditos |
+| Rinoceronte | Camioneta | Medalla de plata |
+| Centella | Superdeportivo | 45,000 créditos |
+| Volcán | Experimental | Medalla de oro |
+| Titán | Camión | 90,000 créditos |
+
+- **[S]** Medallas del primer cruce: bronce 350,000, plata 650,000 y oro 950,000 puntos.
+- **[S]** Un crédito por cada 1,000 puntos. La primera vez, cada medalla paga además 1,000, 2,500 y 5,000.
 - Meta: primer auto nuevo en unos 15 min; el último en unas 8 h.
 - Reto diario, 3 misiones rotativas y modificadores: lluvia, baja gravedad, hora pico y solo tráileres.
 - Misma semilla: mismo cruce y mismo tráfico.
@@ -157,7 +188,8 @@ Ambos usan la misma ciudad y la misma física.
 |---|---|---|
 | 1 Choque | Un cruce, un auto, tráfico, puntos, reinicio, panel F3, publicación, sonido, sacudida, cámara lenta, pads de turbo, explosiones al embestir y control básico tras el impacto | Un hilo |
 | 2 Mecánicas | Hilo A: nitro, control aéreo completo, barra de EXPLOSIÓN y pipa. Hilo B: carambolas y combos con pruebas | Dos hilos |
-| 3 Progreso | Guardado, rankings, créditos, 4 autos y teclas reconfigurables | Un hilo, salvo que convenga separar |
+| 3a Autos | Guardado, créditos, medallas, garaje con 8 autos, vehículos bonus y objetos que se rompen | Un hilo |
+| 3b Progreso | Dos cruces nuevos que se abren con puntos, Top 10 con iniciales, pintura, mejoras de nitro, teclas reconfigurables y exportar la partida | Un hilo |
 | 4a Ciudad | Una zona completa con LIBRE, CAOS, rebase, derrape, sentido contrario y caída de nivel | Hasta tres hilos |
 | 4b Ciudad | Las otras dos zonas y los cruces que falten hasta 9 | Hasta tres hilos |
 | 5 Espectáculo | Neón, lluvia, daños, partículas, sonido completo y niveles de calidad | Hasta tres hilos |

@@ -1,10 +1,15 @@
 import * as THREE from 'three';
-import { TIPOS, type TipoVehiculo } from '../config/vehiculos';
+import type { IdAuto } from '../config/autos';
+import { COLOR_BONUS, TIPOS, VEHICULOS } from '../config/vehiculos';
 import type { Movil, Simulacion } from '../sim/simulacion';
 import { crearCiudad } from './ciudad';
-import { crearModelo, crearModeloJugador, type Modelo } from './modelos';
 import { Fuego } from './fuego';
+import { modeloDe } from './garaje';
+import { crearPintura, crearReflejo } from './materiales';
+import { crearModelo } from './modelos';
+import { Mobiliario } from './objetos';
 import { Particulas } from './particulas';
+import type { Modelo } from './piezas';
 
 interface Lote {
   moviles: Movil[];
@@ -22,6 +27,14 @@ export class Escena {
   readonly escena = new THREE.Scene();
   readonly particulas: Particulas;
   readonly fuego: Fuego;
+  readonly mobiliario: Mobiliario;
+  readonly reflejo: THREE.Texture;
+  private readonly pintura: THREE.MeshStandardMaterial;
+  private readonly brillo = new THREE.MeshBasicMaterial({ vertexColors: true });
+  private readonly especiales: Movil[];
+  private readonly marcas: THREE.InstancedMesh;
+  private readonly usados = new Set<number>();
+  private reloj = 0;
   /** Posición suavizada del jugador, para la cámara. */
   readonly posJugador = new THREE.Vector3();
   readonly rotJugador = new THREE.Quaternion();
@@ -58,9 +71,18 @@ export class Escena {
     this.sol.shadow.normalBias = 0.05;
     this.escena.add(this.sol, this.sol.target);
 
+    this.reflejo = crearReflejo(this.renderer);
+    this.pintura = crearPintura(this.reflejo);
     this.escena.add(crearCiudad(sim.bloques));
-    for (const tipo of TIPOS) this.agregarLote(crearModelo(tipo), sim.trafico.filter((v) => v.tipo === (tipo as TipoVehiculo)));
-    this.agregarLote(crearModeloJugador(), [sim.jugador]);
+    for (const tipo of TIPOS) this.agregarLote(crearModelo(tipo), sim.trafico.filter((v) => v.tipo === tipo));
+    this.agregarLote(modeloDe(sim.idAuto), [sim.jugador]);
+    this.mobiliario = new Mobiliario(this.escena, sim.objetos.lista);
+    // Rombo que flota sobre cada vehículo bonus.
+    this.especiales = sim.trafico.filter((v) => VEHICULOS[v.tipo!].bonus);
+    this.marcas = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.95), new THREE.MeshBasicMaterial({ fog: false }), Math.max(1, this.especiales.length));
+    this.marcas.frustumCulled = false;
+    this.especiales.forEach((v, i) => this.marcas.setColorAt(i, this.color.set(COLOR_BONUS[VEHICULOS[v.tipo!].bonus!])));
+    this.escena.add(this.marcas);
     this.particulas = new Particulas(this.escena);
     this.fuego = new Fuego(this.escena);
     this.pads = (this.escena.getObjectByName('pads') as THREE.Mesh).material as THREE.MeshBasicMaterial;
@@ -68,9 +90,8 @@ export class Escena {
 
   private agregarLote(modelo: Modelo, moviles: Movil[]): void {
     if (moviles.length === 0) return;
-    const pintura = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.15, flatShading: true });
-    const carroceria = new THREE.InstancedMesh(modelo.carroceria, pintura, moviles.length);
-    const luces = new THREE.InstancedMesh(modelo.luces, new THREE.MeshBasicMaterial({ vertexColors: true }), moviles.length);
+    const carroceria = new THREE.InstancedMesh(modelo.carroceria, this.pintura, moviles.length);
+    const luces = new THREE.InstancedMesh(modelo.luces, this.brillo, moviles.length);
     carroceria.castShadow = true;
     carroceria.receiveShadow = true;
     const color = new THREE.Color();
@@ -84,6 +105,19 @@ export class Escena {
       this.escena.add(o);
     }
     this.lotes.push({ moviles, carroceria, luces, forma: moviles.map(() => new THREE.Vector3(1, 1, 1)) });
+  }
+
+  cambiarAuto(id: IdAuto): void {
+    const lote = this.lotes.at(-1)!;
+    const m = modeloDe(id);
+    lote.carroceria.geometry = m.carroceria;
+    lote.luces.geometry = m.luces;
+    this.reparar();
+  }
+
+  /** Apaga el rombo de un bonus ya usado. */
+  gastar(id: number): void {
+    this.usados.add(id);
   }
 
   private buscar(id: number, hacer: (lote: Lote, i: number) => void): void {
@@ -116,6 +150,7 @@ export class Escena {
 
   /** Deja todo como nuevo para el siguiente intento. */
   reparar(): void {
+    this.usados.clear();
     this.particulas.limpiar();
     this.fuego.limpiar();
     for (const lote of this.lotes) {
@@ -130,6 +165,7 @@ export class Escena {
   }
 
   animar(reloj: number): void {
+    this.reloj = reloj;
     this.pads.color.setHSL(0.11, 1, 0.45 + 0.2 * Math.sin(reloj * 9));
   }
 
@@ -155,6 +191,22 @@ export class Escena {
       lote.carroceria.instanceMatrix.needsUpdate = true;
       lote.luces.instanceMatrix.needsUpdate = true;
     }
+    this.mobiliario.actualizar(this.reloj);
+    this.actualizarMarcas();
+  }
+
+  private actualizarMarcas(): void {
+    this.especiales.forEach((v, i) => {
+      if (v.estado === 'fuera' || this.usados.has(v.id)) {
+        this.marcas.setMatrixAt(i, Escena.NADA);
+        return;
+      }
+      this.p.copy(v.pos);
+      this.p.y += v.medio.y + 2 + Math.sin(this.reloj * 3 + i) * 0.2;
+      this.q.setFromAxisAngle(this.p2.set(0, 1, 0), this.reloj * 2.4);
+      this.marcas.setMatrixAt(i, this.m.compose(this.p, this.q, this.p2.set(1, 1.5, 1)));
+    });
+    this.marcas.instanceMatrix.needsUpdate = true;
   }
 
   /** La zona con sombras acompaña la acción, a saltos para que no parpadee. */

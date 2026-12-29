@@ -2,16 +2,23 @@ import './estilo.css';
 import * as THREE from 'three';
 import { Sonido } from './audio/sonido';
 import { ajustes } from './config/ajustes';
+import type { IdAuto } from './config/autos';
+import { OBJETOS } from './config/objetos';
 import { PARTIDA } from './config/partida';
+import { COLOR_BONUS } from './config/vehiculos';
+import { cargar, guardar } from './guardado/guardado';
+import { registrar } from './guardado/progreso';
 import { Camara } from './render/camara';
 import { Escena } from './render/escena';
-import { DT, ID_JUGADOR, Simulacion, iniciarFisica } from './sim/simulacion';
+import { Garaje } from './render/garaje';
+import { DT, ID_JUGADOR, Simulacion, iniciarFisica, type Movil } from './sim/simulacion';
 import { Consejos, type Consejo } from './ui/consejos';
 import { Entrada } from './ui/entrada';
+import { MenuGaraje } from './ui/garaje';
 import { Hud } from './ui/hud';
 import { Panel } from './ui/panel';
 
-type Estado = 'menu' | 'jugando' | 'pausa';
+type Estado = 'menu' | 'jugando' | 'pausa' | 'garaje';
 
 /** Velocidad del tiempo según los segundos reales desde el primer impacto. */
 export function camaraLenta(t: number): number {
@@ -38,14 +45,24 @@ function guardado(): Storage | null {
 async function arrancar(): Promise<void> {
   await iniciarFisica();
   const lienzo = document.getElementById('juego') as HTMLCanvasElement;
+  const almacen = guardado();
+  const partida = cargar(almacen);
   const sim = new Simulacion();
+  sim.elegirAuto(partida.auto);
   const escena = new Escena(lienzo, sim);
   const camara = new Camara();
   const sonido = new Sonido();
   const hud = new Hud();
-  const consejos = new Consejos(guardado());
+  const consejos = new Consejos(almacen);
   const entrada = new Entrada();
   let estado: Estado = 'menu';
+  const cohetes: { desde: THREE.Vector3; objetivo: Movil; t: number; dura: number }[] = [];
+  const garaje = new Garaje(escena.reflejo);
+  const menuGaraje = new MenuGaraje(partida, {
+    ver: (id) => garaje.mostrar(id),
+    usar: usarAuto,
+    guardar: () => void guardar(almacen, partida),
+  });
   let desdeImpacto = Infinity;
   let desdeDetonacion = Infinity;
   let conNitro = false;
@@ -79,6 +96,7 @@ async function arrancar(): Promise<void> {
     sonido.activar();
     capturarMouse();
     sim.reiniciar(fase);
+    cohetes.length = 0;
     camara.cortar();
     escena.reparar();
     hud.limpiar();
@@ -86,6 +104,27 @@ async function arrancar(): Promise<void> {
     desdeImpacto = desdeDetonacion = Infinity;
     acumulado = 0;
     estado = 'jugando';
+  }
+
+  function usarAuto(id: IdAuto): void {
+    sim.elegirAuto(id);
+    escena.cambiarAuto(id);
+  }
+
+  function abrirGaraje(): void {
+    estado = 'garaje';
+    // El auto recién ganado, o el que se está usando.
+    menuGaraje.abrir(partida.auto);
+    hud.pantalla('garaje');
+  }
+
+  function abrirInicio(): void {
+    sim.reiniciar('vista');
+    escena.reparar();
+    cohetes.length = 0;
+    estado = 'menu';
+    hud.inicio(partida);
+    hud.pantalla('inicio');
   }
 
   function pausar(): void {
@@ -105,6 +144,9 @@ async function arrancar(): Promise<void> {
   }
 
   document.getElementById('jugar')!.addEventListener('click', () => empezar('vista'));
+  document.getElementById('abrir-garaje')!.addEventListener('click', abrirGaraje);
+  document.getElementById('final-garaje')!.addEventListener('click', abrirGaraje);
+  document.getElementById('garaje-jugar')!.addEventListener('click', () => empezar('vista'));
   document.getElementById('continuar')!.addEventListener('click', continuar);
   document.getElementById('reiniciar')!.addEventListener('click', () => empezar('aproximacion'));
   document.getElementById('reintentar')!.addEventListener('click', () => empezar('aproximacion'));
@@ -130,6 +172,12 @@ async function arrancar(): Promise<void> {
       return;
     }
     if (e.repeat || sim.fase === 'prueba') return;
+    if (estado === 'garaje') {
+      if (e.code === 'Escape') abrirInicio();
+      else if (e.code === 'ArrowLeft' || e.code === 'KeyA') menuGaraje.pasar(-1);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') menuGaraje.pasar(1);
+      return;
+    }
     if (e.code === 'Escape') {
       if (estado === 'pausa') continuar();
       else pausar();
@@ -156,6 +204,24 @@ async function arrancar(): Promise<void> {
     return { distancia, donde: hacia.dot(lado) };
   }
 
+  /** Dibuja los cohetes del pirotécnico en su arco hacia el blanco. */
+  function volarCohetes(dt: number): void {
+    for (let i = cohetes.length - 1; i >= 0; i--) {
+      const c = cohetes[i]!;
+      c.t += dt;
+      if (c.t < 0) continue;
+      const k = c.t / c.dura;
+      if (k >= 1) {
+        cohetes.splice(i, 1);
+        continue;
+      }
+      hacia.set(c.objetivo.pos.x, c.objetivo.pos.y, c.objetivo.pos.z);
+      lado.copy(c.desde).lerp(hacia, k);
+      lado.y += Math.sin(k * Math.PI) * 13;
+      escena.fuego.estela(lado);
+    }
+  }
+
   /** Fuego que sigue ardiendo en los quemados y llamas del escape con turbo. */
   function avivar(dt: number): void {
     siguienteLlama -= dt;
@@ -163,7 +229,7 @@ async function arrancar(): Promise<void> {
     const chorro = (sim.turbo > 0 && sim.fase === 'aproximacion') || sim.nitroActivo;
     siguienteLlama = chorro ? 0.016 : 0.05;
     if (chorro) {
-      for (const s of [-0.6, 0.6]) escena.fuego.llama(hacia.set(s, -0.2, 2.5).applyQuaternion(escena.rotJugador).add(escena.posJugador), true, sim.jugador.velPrevia);
+      for (const s of [-0.6, 0.6]) escena.fuego.llama(hacia.set(s, -0.2, sim.jugador.medio.z + 0.15).applyQuaternion(escena.rotJugador).add(escena.posJugador), true, sim.jugador.velPrevia);
       if ((turnoLlama = (turnoLlama + 1) % 3) > 0) return;
     }
     escena.particulas.cadaArdiente((p) => escena.fuego.estela(p));
@@ -203,6 +269,24 @@ async function arrancar(): Promise<void> {
         camara.atender(e.pos.x, e.pos.z);
       } else if (e.clase === 'accion') {
         hud.sumar(e.pos, e.puntos, e.cual === 'pipa' ? 'Pipa' : `Vuelo de ${e.segundos.toFixed(1)} s`, true);
+      } else if (e.clase === 'objeto') {
+        const { alto, ancho, largo, color, entero } = OBJETOS[e.cual];
+        const { distancia, donde } = ubicar(e.pos);
+        const volumen = Math.min(1, (alto * ancho * largo) / 14);
+        const conVidrio = e.cual === 'caseta' || e.cual === 'parada';
+        sonido.golpe(entero ? 0.32 : 0.75, entero ? 0 : 0.25, distancia, donde, tiempo);
+        if (e.cual !== 'explosivo') escena.particulas.astillar(e.pos, e.vel, entero ? volumen * 0.4 : volumen, color, conVidrio);
+        camara.sacudir((entero ? 0.06 : 0.3) * (20 / (20 + distancia)));
+      } else if (e.clase === 'bonus') {
+        const color = COLOR_BONUS[e.cual];
+        escena.gastar(e.id);
+        escena.fuego.anillo(e.pos, color, 26);
+        sonido.turbo();
+        const nombre = { cohetes: 'COHETES', iman: 'IMÁN', valores: `${sim.creditosExtra} créditos`, energia: 'ENERGÍA LLENA' }[e.cual];
+        hud.gritar(e.pos, nombre, color);
+        if (e.cual === 'valores') escena.particulas.billetes(e.pos);
+      } else if (e.clase === 'cohete') {
+        cohetes.push({ desde: new THREE.Vector3(e.desde.x, e.desde.y + 1.5, e.desde.z), objetivo: e.objetivo, t: -e.espera, dura: e.dura });
       } else if (e.clase === 'barraLlena') {
         sonido.barraLlena();
       } else if (e.clase === 'detonacion') {
@@ -213,7 +297,9 @@ async function arrancar(): Promise<void> {
         camara.sacudir(1);
         camara.empujar(14);
       } else if (e.clase === 'fin') {
-        hud.resultado(sim, e.motivo === 'sinImpacto');
+        const r = registrar(partida, 'avenidas', sim.marcador.total, sim.creditosExtra);
+        guardar(almacen, partida);
+        hud.resultado(sim, e.motivo === 'sinImpacto', r);
         hud.pantalla('final');
         if (document.pointerLockElement) document.exitPointerLock();
       } else {
@@ -238,7 +324,8 @@ async function arrancar(): Promise<void> {
     if (sim.fase === 'aproximacion' && sim.tiempoFase > 0.4) return 'nitro';
     if (sim.fase !== 'choque') return null;
     if (sim.carga >= 1) return 'explosion';
-    return desdeImpacto > 0.4 && sim.control > 0 ? 'control' : null;
+    if (sim.control <= 0) return null;
+    return desdeImpacto > 3.2 ? 'bonus' : desdeImpacto > 0.4 ? 'control' : null;
   }
 
   let manual = false;
@@ -252,7 +339,8 @@ async function arrancar(): Promise<void> {
     const real = ahora - anterior;
     anterior = ahora;
     const dt = Math.min(0.1, real / 1000);
-    const corre = estado !== 'pausa';
+    const corre = estado !== 'pausa' && estado !== 'garaje';
+    if (estado === 'garaje') garaje.actualizar(dt, window.innerWidth / window.innerHeight);
 
     const t0 = performance.now();
     let tiempo = 1;
@@ -282,12 +370,13 @@ async function arrancar(): Promise<void> {
     if (corre) {
       escena.actualizar(acumulado / DT);
       avivar(dt * tiempo);
+      volarCohetes(dt * tiempo);
       escena.animar(reloj);
       escena.particulas.actualizar(dt * tiempo, ajustes.gravedad);
       escena.fuego.actualizar(dt * tiempo);
       sonido.actualizar(
         estado === 'jugando' && sim.fase === 'aproximacion',
-        sim.velocidadJugador / ajustes.velocidadMax, sim.mandos.acelerar, sim.turbo > 0 || sim.nitroActivo, sim.nitroActivo, tiempo,
+        sim.velocidadJugador / sim.velocidadAuto, sim.mandos.acelerar, sim.turbo > 0 || sim.nitroActivo, sim.nitroActivo, tiempo,
       );
       camara.actualizar(dt, sim, escena.posJugador, escena.rotJugador);
       if (sim.fase === 'vista' || sim.fase === 'prueba') escena.enfocarSombras(0, 0);
@@ -298,19 +387,18 @@ async function arrancar(): Promise<void> {
     }
     if (!dibujar) return;
     panel.gpu.empezar();
-    escena.renderer.render(escena.escena, camara.cam);
+    if (estado === 'garaje') escena.renderer.render(garaje.escena, garaje.camara);
+    else escena.renderer.render(escena.escena, camara.cam);
     panel.gpu.terminar();
     const t2 = performance.now();
 
     if (panel.registrar(real, t1 - t0, t2 - t1)) {
-      sim.reiniciar('vista');
-      escena.reparar();
-      estado = 'menu';
-      hud.pantalla('inicio');
+      abrirInicio();
     }
   }
 
-  hud.pantalla('inicio');
+  escena.cambiarAuto(partida.auto);
+  abrirInicio();
   document.getElementById('cargando')!.hidden = true;
   requestAnimationFrame(ciclo);
 
@@ -327,7 +415,7 @@ async function arrancar(): Promise<void> {
       anterior = performance.now();
       requestAnimationFrame(ciclo);
     };
-    Object.assign(window, { carambola: { sim, avanzar, reanudar } });
+    Object.assign(window, { carambola: { sim, avanzar, reanudar, partida } });
   }
 }
 

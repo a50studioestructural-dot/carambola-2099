@@ -58,6 +58,34 @@ button.principal:hover { background: #ff4f7c; }
 #final td:nth-child(2) { color: var(--suave); }
 #final td:last-child { text-align: right; font-weight: 700; }
 
+p { margin: 0; }
+.fila { display: flex; gap: .8rem; align-items: stretch; flex-wrap: wrap; }
+button.secundario { font-size: 1.3rem; padding: .8rem 1.4rem; }
+button:disabled, button:disabled:hover { background: #232b40; color: var(--suave); cursor: default; }
+#garaje .fila { flex-wrap: nowrap; width: 100%; }
+#garaje-accion { flex: 1; font-size: 1.25rem; padding: .8rem .5rem; }
+#garaje .secundario { padding: .8rem 1rem; }
+#garaje-jugar { font-size: 1.3rem; padding: .7rem 1.8rem; }
+#inicio-avance { font-size: 1.15rem; color: var(--suave); }
+#final-medalla { font-size: 1.7rem; font-weight: 700; }
+#final-medalla small { display: block; font-size: 1.1rem; font-weight: 400; color: var(--suave); }
+.bronce { color: #e0925a; }
+.plata { color: #d5dde8; }
+.oro { color: #ffd34d; }
+#final-creditos { font-size: 1.25rem; }
+#final-premio { font-size: 1.35rem; font-weight: 700; color: var(--cian); }
+#final-premio:empty { display: none; }
+#garaje { background: linear-gradient(90deg, rgb(10 13 24 / 90%) 60%, transparent); }
+#garaje-creditos { font-size: 1.5rem; font-weight: 700; color: #5dff8f; margin-bottom: .8rem; }
+#garaje-clase { font-size: 1.1rem; color: var(--cian); }
+#garaje-nombre { font-size: 3.2rem; }
+#garaje-texto { font-size: 1.2rem; min-height: 3.2em; }
+#garaje-stats { width: 100%; display: grid; gap: .55rem; font-size: 1.05rem; margin-bottom: .6rem; }
+#garaje-stats > div { display: grid; grid-template-columns: 7rem 1fr; align-items: center; }
+#garaje-stats .barra { margin: 0; }
+#garaje-stats i { transition: transform .25s; }
+#garaje-nota { font-size: 1.1rem; color: var(--suave); min-height: 1.4em; }
+
 #panel { position: fixed; top: 1rem; right: 1rem; width: 24rem; max-height: calc(100vh - 2rem); overflow-y: auto; padding: 1rem; background: var(--fondo); border-radius: 6px; font-size: .95rem; }
 #panel pre { margin: 0 0 .8rem; font: .82rem/1.5 Consolas, monospace; white-space: pre-wrap; }
 #panel .botones { display: flex; gap: .5rem; }

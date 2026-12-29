@@ -83,7 +83,7 @@ export class Camara {
         this.mouseY *= k;
       }
     }
-    const rapidez = Math.min(1, sim.velocidadJugador / ajustes.velocidadMax);
+    const rapidez = Math.min(1, sim.velocidadJugador / sim.velocidadAuto);
     // Cuando mi auto ya casi no se mueve, la cámara voltea a ver la carambola.
     if (!manejando && sim.tiempoFase > 1) {
       // Mientras yo siga moviendo el auto, la vista se queda conmigo.
@@ -92,14 +92,16 @@ export class Camara {
       this.interes = THREE.MathUtils.clamp(this.interes + (quieto ? dt / 1.4 : mando ? -dt / 0.8 : 0), 0, 1);
     }
     const i = this.interes * this.interes * (3 - 2 * this.interes);
-    const lejos = manejando ? 6.6 + rapidez * 1.6 : 15 + 17 * i;
+    // Los autos altos necesitan más distancia para que no tapen la calle.
+    const talla = 1 + Math.max(0, sim.jugador.medio.y - 0.7) * 0.42;
+    const lejos = manejando ? (6.6 + rapidez * 1.6) * talla : 15 + 17 * i;
     const alto = (manejando ? 0.27 : 0.42 + 0.16 * i) + this.mouseY;
     const giro = this.rumbo + this.mouseX;
 
     // Tras el impacto la cámara persigue con más calma, para que se vea el vuelo.
     const k = this.corte ? 1 : 1 - Math.exp(-(manejando ? 22 : 6) * dt);
     this.b.copy(objetivo).lerp(this.accion, i * 0.88);
-    this.b.y += manejando ? 1.1 : 0.6;
+    this.b.y += manejando ? 1.1 + Math.max(0, sim.jugador.medio.y - 0.7) * 0.8 : 0.6;
     this.mira.lerp(this.b, k);
     this.velMira.set(Math.sin(giro) * Math.cos(alto), Math.sin(alto), Math.cos(giro) * Math.cos(alto)).multiplyScalar(lejos);
     const libre = this.distancia(sim, this.mira, this.velMira);

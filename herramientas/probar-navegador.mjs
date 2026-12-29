@@ -45,7 +45,8 @@ try {
   for (let i = 0; i < 90 && fin.fase !== 'final'; i++) {
     await pagina.evaluate(() => window.carambola.avanzar(1));
     fin = await leer();
-    if (!detono && await pagina.evaluate(() => window.carambola.sim.carga >= 1 && window.carambola.sim.fase === 'choque')) {
+    // La barra se llena a mano: que el auto acierte o no depende del momento en que arrancó.
+    if (!detono && await pagina.evaluate(() => window.carambola.sim.fase === 'choque' && (window.carambola.sim.carga = 1) === 1)) {
       await pagina.mouse.click(300, 60);
       detono = await pagina.evaluate(() => window.carambola.sim.detonaciones === 1);
     }
@@ -72,6 +73,27 @@ try {
   await pagina.waitForTimeout(2500);
   await pagina.waitForFunction(() => /Prueba de carga:/.test(document.getElementById('panel-estado').textContent), null, { timeout: 120000 });
   exigir(await pagina.isVisible('#inicio'), 'la prueba de carga termina y vuelve al inicio');
+
+  // El panel F3 tapa parte del menú.
+  if (await pagina.isVisible('#panel')) await pagina.keyboard.press('F3');
+  // El intento de arriba pudo ganar medallas: se parte de cero para comprar.
+  await pagina.evaluate(() => { window.carambola.partida.autos.length = 1; });
+  await pagina.click('#abrir-garaje');
+  exigir(await pagina.isVisible('#garaje'), 'abre el garaje');
+  const antes = await pagina.evaluate(() => window.carambola.partida.creditos);
+  await pagina.click('#garaje-despues');
+  exigir(await pagina.isDisabled('#garaje-accion'), 'un auto de medalla no se puede comprar');
+  await pagina.click('#garaje-despues');
+  await pagina.evaluate(() => { window.carambola.partida.creditos = 8100; });
+  await pagina.click('#garaje-antes');
+  await pagina.click('#garaje-despues');
+  await pagina.click('#garaje-accion');
+  const compra = await pagina.evaluate(() => ({ ...window.carambola.partida, enUso: window.carambola.sim.idAuto }));
+  exigir(antes >= 0 && compra.creditos === 100 && compra.enUso === 'ejecutivo', 'compra un auto y lo usa');
+  await pagina.reload();
+  await pagina.waitForSelector('#jugar', { state: 'visible', timeout: 60000 });
+  const vuelve = await pagina.evaluate(() => ({ c: window.carambola.partida.creditos, a: window.carambola.sim.idAuto }));
+  exigir(vuelve.c === 100 && vuelve.a === 'ejecutivo', 'al recargar conserva créditos y auto');
 } catch (e) {
   errores.push(String(e));
 } finally {

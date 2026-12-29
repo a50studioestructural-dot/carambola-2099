@@ -24,8 +24,11 @@ export class Marcador {
   base = 0;
   /** Lo que agregaron las carambolas y los golpes con impulso. */
   bonos = 0;
-  /** Vuelos, pipas y demás acciones. */
+  /** Vuelos, pipas y vehículos bonus. */
   acciones = 0;
+  /** Postes, barriles, robots y demás mobiliario roto. */
+  objetos = 0;
+  puntosObjetos = 0;
   carambolaMayor = 0;
   private vistos = new Map<number, TipoVehiculo>();
 
@@ -34,7 +37,7 @@ export class Marcador {
   }
 
   get subtotal(): number {
-    return this.base + this.bonos + this.acciones;
+    return this.base + this.bonos + this.acciones + this.puntosObjetos;
   }
 
   get total(): number {
@@ -57,6 +60,11 @@ export class Marcador {
     this.acciones += Math.round(puntos);
   }
 
+  romper(puntos: number): void {
+    this.objetos++;
+    this.puntosObjetos += puntos;
+  }
+
   desglose(): RenglonPuntos[] {
     return TIPOS.map((tipo) => {
       let cantidad = 0;
@@ -68,6 +76,6 @@ export class Marcador {
   reiniciar(): void {
     this.vistos.clear();
     this.combo.reiniciar();
-    this.base = this.bonos = this.acciones = this.carambolaMayor = 0;
+    this.base = this.bonos = this.acciones = this.carambolaMayor = this.objetos = this.puntosObjetos = 0;
   }
 }
