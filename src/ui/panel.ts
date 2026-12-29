@@ -110,6 +110,8 @@ export class Panel {
 
   /** Devuelve true en el cuadro en que termina la prueba de carga. */
   registrar(cuadro: number, fisica: number, dibujo: number): boolean {
+    // Con la pestaña oculta el navegador detiene el juego: ese hueco no es un cuadro lento.
+    if (cuadro > 1000) return false;
     const m = { cuadro, fisica, dibujo };
     this.muestras.push(m);
     if (this.muestras.length > 240) this.muestras.shift();
@@ -125,7 +127,7 @@ export class Panel {
     // Los primeros cuadros incluyen el arranque; no representan la prueba.
     const r = resumir(this.prueba.muestras.slice(5), this.gpu.ms);
     this.ultimaPrueba = `${f1(r.fps)} fps, peores ${f1(r.fpsPeor)} fps, física ${f2(r.fisica)} ms (máx. ${f2(r.fisicaMax)}), dibujo ${f2(r.dibujo)} ms`;
-    this.estado.textContent = `Prueba de 40: ${this.ultimaPrueba}`;
+    this.estado.textContent = `Prueba de carga: ${this.ultimaPrueba}`;
     this.prueba = null;
     return true;
   }
@@ -151,7 +153,7 @@ export class Panel {
     return [
       `CARAMBOLA 2099, reporte (versión ${__VERSION__})`,
       ...this.lineas(resumir(this.muestras, this.gpu.ms)),
-      `Prueba de 40      ${this.ultimaPrueba}`,
+      `Prueba de carga   ${this.sim.trafico.length} vehículos: ${this.ultimaPrueba}`,
       `Resolución        ${lienzo.width} x ${lienzo.height}`,
       `Tarjeta           ${tarjeta}`,
       `Núcleos           ${navigator.hardwareConcurrency}`,

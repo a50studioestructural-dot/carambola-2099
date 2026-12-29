@@ -8,7 +8,7 @@ Juego 3D de navegador para estrellar autos y provocar reacciones en cadena en un
 
 | Tecla | Acción |
 |---|---|
-| W A S D o flechas | Manejar |
+| W A S D o flechas | Manejar, también después de chocar |
 | Espacio | Freno de mano |
 | Mouse | Mover la cámara |
 | R | Reiniciar |

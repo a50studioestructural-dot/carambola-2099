@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ajustes } from '../config/ajustes';
 import { VEHICULOS } from '../config/vehiculos';
 import type { Simulacion } from '../sim/simulacion';
 import type { V3 } from '../sim/vec';
@@ -18,6 +19,8 @@ export class Hud {
   private readonly puntos = $('puntos');
   private readonly cuenta = $('cuenta');
   private readonly aviso = $('aviso');
+  private readonly control = $('control');
+  private readonly nivel = $('control-nivel');
 
   constructor() {
     const capa = $('letreros');
@@ -35,7 +38,9 @@ export class Hud {
   }
 
   avisar(texto: string): void {
-    if (this.aviso.textContent !== texto) this.aviso.textContent = texto;
+    if (this.aviso.textContent === texto) return;
+    this.aviso.textContent = texto;
+    this.aviso.classList.toggle('turbo', texto === 'TURBO');
   }
 
   limpiar(): void {
@@ -54,6 +59,8 @@ export class Hud {
 
   actualizar(dt: number, sim: Simulacion, camara: THREE.Camera, ancho: number, alto: number): void {
     this.velocidad.textContent = String(Math.round(sim.velocidadJugador * 3.6));
+    this.control.hidden = sim.fase !== 'choque';
+    this.nivel.style.transform = `scaleX(${sim.control / ajustes.controlDuracion})`;
     this.mostrado += (sim.marcador.total - this.mostrado) * (1 - Math.exp(-9 * dt));
     if (Math.abs(sim.marcador.total - this.mostrado) < 5) this.mostrado = sim.marcador.total;
     this.puntos.textContent = numero(this.mostrado);

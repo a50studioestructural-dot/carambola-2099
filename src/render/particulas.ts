@@ -74,8 +74,11 @@ export class Particulas {
       this.piezas.setColorAt(k, this.color.set(Math.random() < 0.55 ? color : Math.random() < 0.5 ? 0x1b2028 : 0x7b8690));
     }
     if (this.piezas.instanceColor) this.piezas.instanceColor.needsUpdate = true;
-    const c = Math.round(6 + fuerza * 34);
-    for (let i = 0; i < c; i++) {
+    this.chispear(pos, vel, Math.round(6 + fuerza * 34));
+  }
+
+  chispear(pos: V3, vel: V3, cantidad: number): void {
+    for (let i = 0; i < cantidad; i++) {
       const x = this.lc[this.ic]!;
       this.ic = (this.ic + 1) % CHISPAS;
       x.viva = true;

@@ -22,6 +22,12 @@ Ambos usan la misma ciudad y la misma física.
 | Sensación de choque | Peso de cine: autos pesados que vuelan mucho solo con velocidad o explosiones |
 | Fase 1 | Incluye sonido básico de impacto, sacudida de cámara y cámara lenta |
 | Tráfico | Nunca frena ante un choque, en ningún modo |
+| Sensación, tras jugar la Fase 1 | Más fuerza: mi auto embiste y sigue, no se queda clavado |
+| Embestida | El vehículo que recibe un golpe fuerte explota, y la explosión puede encender a otros |
+| Pads de turbo | Flechas en el piso que dan velocidad y más daño |
+| Rozar un muro | No cuenta como choque |
+| Tamaño del cruce | Dos avenidas de seis carriles, tres por sentido |
+| Cámara lenta | Aprobada como está |
 | Cruces fijos | 9, tres por zona, además de los generados por semilla |
 
 ## 3. Tráfico
@@ -46,7 +52,9 @@ Ambos usan la misma ciudad y la misma física.
 - **[S]** Termina tras 2 s de calma o a los 60 s del primer impacto.
 - **[S]** Empieza con media barra de nitro, porque antes del impacto no hay forma de cargarla.
 - **[S]** Cuando mi auto se detiene, la cámara voltea a ver la carambola.
-- **[S]** Después del primer impacto sigue entrando tráfico durante 8 s.
+- **[S]** Después del primer impacto sigue entrando tráfico durante 5 s.
+- **[S]** Cada vehículo acumula daño y explota al llegar a su límite; los grandes aguantan más.
+- **[S]** El control tras el impacto dura 4 s de uso y se recupera un poco con cada vehículo que golpeo yo.
 - **[S]** Si pasan 20 s sin impacto, el intento termina con cero puntos.
 
 ## 5. Modo LIBRE
@@ -120,7 +128,7 @@ Ambos usan la misma ciudad y la misma física.
 - **[S]** `@types/three` solo como ayuda de desarrollo; no va dentro del juego.
 - Sitio 100 % estático. **[S]** Una vez cargado funciona sin internet; volver a abrirlo sí la necesita.
 - Modelos y sonidos generados por código. **[S]** Los letreros en chino usan las fuentes del sistema.
-- Meta: 60 fps a 1080p con 40 vehículos activos en una GTX 1080 Ti, sin trazado de rayos. **[S]** Se diseña para el peor caso: los 40 con física completa.
+- Meta: 60 fps a 1080p con 40 vehículos activos, sin trazado de rayos. **[S]** El cruce usa 60 y se diseña para el peor caso: todos con física completa. El primer reporte del usuario vino de una GTX 1060 de 6 GB, así que se toma como equipo de referencia.
 - Calidad baja, media y alta.
 - Física a paso fijo, objetos reutilizados y geometría instanciada.
 - La ciudad se carga por sectores y solo simula lo cercano.
@@ -139,8 +147,8 @@ Ambos usan la misma ciudad y la misma física.
 
 | Fase | Contenido | Trabajo |
 |---|---|---|
-| 1 Choque | Un cruce, un auto, tráfico, puntos, reinicio, panel F3, publicación, sonido básico, sacudida y cámara lenta | Un hilo |
-| 2 Mecánicas | Hilo A: nitro, control aéreo, explosión y pipa. Hilo B: carambolas y combos con pruebas | Dos hilos |
+| 1 Choque | Un cruce, un auto, tráfico, puntos, reinicio, panel F3, publicación, sonido, sacudida, cámara lenta, pads de turbo, explosiones al embestir y control básico tras el impacto | Un hilo |
+| 2 Mecánicas | Hilo A: nitro, control aéreo completo, barra de EXPLOSIÓN y pipa. Hilo B: carambolas y combos con pruebas | Dos hilos |
 | 3 Progreso | Guardado, rankings, créditos, 4 autos y teclas reconfigurables | Un hilo, salvo que convenga separar |
 | 4a Ciudad | Una zona completa con LIBRE, CAOS, rebase, derrape, sentido contrario y caída de nivel | Hasta tres hilos |
 | 4b Ciudad | Las otras dos zonas y los cruces que falten hasta 9 | Hasta tres hilos |

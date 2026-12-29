@@ -60,7 +60,9 @@ function plano(geos: THREE.BufferGeometry[], material: THREE.Material, y: number
 
 export function crearCiudad(bloques: Bloque[]): THREE.Group {
   const grupo = new THREE.Group();
-  const { mediaCalle: m, tunel, finNorte, rampa } = ESCENARIO;
+  const { mediaCalle, camellon, tunel, finNorte, rampa } = ESCENARIO;
+  const mx = mediaCalle.x;
+  const mz = mediaCalle.z;
 
   // Pisos
   const banqueta = new THREE.MeshStandardMaterial({ color: 0x3a4356, roughness: 0.95 });
@@ -68,35 +70,34 @@ export function crearCiudad(bloques: Bloque[]): THREE.Group {
   grupo.add(plano([franja(0, 0, 600, 600)], banqueta, 0));
   const finX = tunel.x + tunel.fondo;
   grupo.add(plano([
-    franja(0, 0, finX * 2, m * 2),
-    franja(0, (finNorte - m) / 2, m * 2, -finNorte - m),
-    franja(0, (rampa.zFin + m) / 2, m * 2, rampa.zFin - m),
+    franja(0, 0, finX * 2, mz * 2),
+    franja(0, (finNorte - mz) / 2, mx * 2, -finNorte - mz),
+    franja(0, (rampa.zFin + mz) / 2, mx * 2, rampa.zFin - mz),
   ], asfalto, 0.02));
 
   // Líneas
   const blancas: THREE.BufferGeometry[] = [];
   const neones: THREE.BufferGeometry[] = [];
-  for (let d = m + 6; d < finX; d += 7) {
-    for (const s of [-1, 1]) {
-      for (const l of [-3.65, 3.65]) blancas.push(franja(s * d, l, 3, 0.14));
-      if (d < -finNorte) blancas.push(franja(-3.65, -d, 0.14, 3), franja(3.65, -d, 0.14, 3));
-      if (d < tunel.z + tunel.fondo) blancas.push(franja(-3.65, d, 0.14, 3));
-    }
+  for (let d = mx + 7; d < finX; d += 7) {
+    for (const s of [-1, 1]) for (const l of [-7.4, -3.8, 3.8, 7.4]) blancas.push(franja(s * d, l, 3, 0.14));
   }
-  for (let i = -6; i <= 6; i++) {
-    for (const s of [-1, 1]) {
-      blancas.push(franja(i * 1.15, s * (m + 2.6), 0.55, 2.8));
-      blancas.push(franja(s * (m + 2.6), i * 1.15, 2.8, 0.55));
-    }
+  for (let d = mz + 7; d < tunel.z + tunel.fondo; d += 7) {
+    for (const s of [-1, 1]) for (const l of [-11.4, -7.8, 7.8, 11.4]) blancas.push(franja(l, s * d, 0.14, 3));
   }
-  const brazoX = finX - m;
+  // Pasos peatonales
   for (const s of [-1, 1]) {
-    neones.push(franja(s * (m + brazoX / 2), 0, brazoX, 0.16));
-    for (const l of [-m, m]) neones.push(franja(s * (m + brazoX / 2), l, brazoX, 0.12));
+    for (let x = -mx + 1; x <= mx - 1; x += 1.2) blancas.push(franja(x, s * (mz + 2.4), 0.6, 2.8));
+    for (let z = -mz + 1; z <= mz - 1; z += 1.2) blancas.push(franja(s * (mx + 2.4), z, 2.8, 0.6));
   }
-  for (const x of [-m, 0, m]) {
-    neones.push(franja(x, (finNorte - m) / 2, x === 0 ? 0.16 : 0.12, -finNorte - m));
-    neones.push(franja(x, (m + rampa.zBaja) / 2, x === 0 ? 0.16 : 0.12, rampa.zBaja - m));
+  const brazoX = finX - mx;
+  const norte = -finNorte - mz;
+  const sur = rampa.zBaja - mz;
+  for (const s of [-1, 1]) {
+    for (const l of [-mz, 0, mz]) neones.push(franja(s * (mx + brazoX / 2), l, brazoX, l === 0 ? 0.22 : 0.12));
+    for (const x of [camellon, mx]) {
+      neones.push(franja(s * x, (finNorte - mz) / 2, 0.14, norte));
+      neones.push(franja(s * x, mz + sur / 2, 0.14, sur));
+    }
   }
   grupo.add(plano(blancas, new THREE.MeshBasicMaterial({ color: 0x8d99ab }), 0.04));
   grupo.add(plano(neones, new THREE.MeshBasicMaterial({ color: 0x1f9fbd }), 0.05));
@@ -124,23 +125,25 @@ export function crearCiudad(bloques: Bloque[]): THREE.Group {
     marcos.push(new THREE.BoxGeometry(dx, dy, dz).translate(x, y, z));
   for (const s of [-1, 1]) {
     const x = s * (tunel.x - 0.1);
-    barra(x, tunel.alto + 0.1, 0, 0.2, 0.25, m * 2 + 1);
-    for (const l of [-1, 1]) barra(x, tunel.alto / 2, l * (m + 0.55), 0.2, tunel.alto, 0.25);
+    barra(x, tunel.alto + 0.1, 0, 0.2, 0.25, mz * 2 + 1);
+    for (const l of [-1, 1]) barra(x, tunel.alto / 2, l * (mz + 0.55), 0.2, tunel.alto, 0.25);
     const z = s * (tunel.z - 0.1);
-    barra(-m / 2 - 0.2, tunel.alto + 0.1, z, m + 0.8, 0.25, 0.2);
-    barra(-m - 0.55, tunel.alto / 2, z, 0.25, tunel.alto, 0.2);
-    barra(-0.2, tunel.alto / 2, z, 0.25, tunel.alto, 0.2);
+    for (const l of [-1, 1]) {
+      barra((l * (mx + camellon)) / 2, tunel.alto + 0.1, z, mx - camellon + 0.8, 0.25, 0.2);
+      barra(l * (mx + 0.55), tunel.alto / 2, z, 0.25, tunel.alto, 0.2);
+      barra(l * (camellon - 0.15), tunel.alto / 2, z, 0.25, tunel.alto, 0.2);
+    }
   }
-  barra(0, 4.1, finNorte + 0.1, ESCENARIO.fachada * 2, 0.3, 0.2);
+  barra(0, 4.1, finNorte + 0.1, ESCENARIO.fachada.x * 2, 0.3, 0.2);
   grupo.add(new THREE.Mesh(mergeGeometries(marcos), new THREE.MeshBasicMaterial({ color: MAGENTA })));
 
-  grupo.add(crearRampa());
+  grupo.add(crearRampa(), crearPads());
 
   // Resplandor de los carriles que cruzan, para leer de dónde viene el tráfico
   const flechas: THREE.BufferGeometry[] = [];
   for (const c of CRUCE.carriles) {
     const forma = new THREE.Shape([new THREE.Vector2(-0.6, -1), new THREE.Vector2(0, 1), new THREE.Vector2(0.6, -1), new THREE.Vector2(0, -0.5)]);
-    for (const d of [-22, -42]) {
+    for (const d of [-28, -48]) {
       const g = new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2);
       // La forma apunta hacia -z antes de girarla.
       g.rotateY(c.eje === 'x' ? -c.sentido * (Math.PI / 2) : c.sentido === 1 ? Math.PI : 0);
@@ -148,6 +151,44 @@ export function crearCiudad(bloques: Bloque[]): THREE.Group {
     }
   }
   grupo.add(plano(flechas, new THREE.MeshBasicMaterial({ color: 0x5b6a80 }), 0.045));
+  return grupo;
+}
+
+/** Flechas de turbo pegadas al piso, siguiendo la pendiente de la rampa. */
+function crearPads(): THREE.Group {
+  const grupo = new THREE.Group();
+  const { ancho, largo } = ESCENARIO.pad;
+  const base: number[] = [];
+  const flechas: number[] = [];
+  for (const p of ESCENARIO.pads) {
+    const pt = (dx: number, dz: number, h: number) => [p.x + dx, alturaRampa(p.z + dz) + h, p.z + dz];
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const a = -largo / 2 + (largo * i) / n;
+      const b = a + largo / n;
+      base.push(...pt(-ancho / 2, b, 0.07), ...pt(ancho / 2, b, 0.07), ...pt(-ancho / 2, a, 0.07));
+      base.push(...pt(ancho / 2, b, 0.07), ...pt(ancho / 2, a, 0.07), ...pt(-ancho / 2, a, 0.07));
+    }
+    for (let k = 0; k < 3; k++) {
+      const punta = -largo / 2 + 0.4 + k * 2.2;
+      for (const s of [-1, 1]) {
+        const i0 = pt(0, punta, 0.12);
+        const i1 = pt(0, punta + 0.9, 0.12);
+        const o0 = pt(s * 1.1, punta + 1.1, 0.12);
+        const o1 = pt(s * 1.1, punta + 2, 0.12);
+        flechas.push(...i0, ...i1, ...o0, ...i1, ...o1, ...o0);
+      }
+    }
+  }
+  const malla = (p: number[], color: number, opacidad: number, nombre: string) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: opacidad }));
+    m.name = nombre;
+    grupo.add(m);
+  };
+  malla(base, 0x7a3a00, 0.75, 'pad-base');
+  malla(flechas, 0xffc21a, 1, 'pads');
   return grupo;
 }
 

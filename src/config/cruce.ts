@@ -28,33 +28,46 @@ export interface DatosCruce {
 export const CRUCE: DatosCruce = {
   // Elegida midiendo: entrar a fondo casi siempre choca, pero el momento cambia mucho el resultado.
   semilla: 2107,
-  vehiculos: 40,
+  vehiculos: 60,
   periodo: 15,
   velocidad: { x: 17, z: 15 },
   separacion: 7,
   margenCruce: 0.8,
+  // Dos avenidas de seis carriles, tres por sentido. La que baja hacia el jugador
+  // deja un camellón al centro, por donde llega la rampa.
   carriles: [
-    { eje: 'x', lado: -5.4, sentido: -1 },
-    { eje: 'x', lado: -1.9, sentido: -1 },
-    { eje: 'x', lado: 1.9, sentido: 1 },
-    { eje: 'x', lado: 5.4, sentido: 1 },
-    { eje: 'z', lado: -5.4, sentido: 1 },
-    { eje: 'z', lado: -1.9, sentido: 1 },
+    ...[2, 5.6, 9.2].flatMap((l): Carril[] => [
+      { eje: 'x', lado: -l, sentido: -1 },
+      { eje: 'x', lado: l, sentido: 1 },
+    ]),
+    ...[6, 9.6, 13.2].flatMap((l): Carril[] => [
+      { eje: 'z', lado: -l, sentido: 1 },
+      { eje: 'z', lado: l, sentido: -1 },
+    ]),
   ],
 };
 
 /** Medidas del escenario. */
 export const ESCENARIO = {
-  /** Media anchura de cada avenida. */
-  mediaCalle: 7.6,
-  /** Distancia del eje de la calle a los edificios. */
-  fachada: 15,
+  /** Media anchura de las avenidas: x es la que recorre el jugador; z, la que cruza. */
+  mediaCalle: { x: 15.2, z: 11.2 },
+  /** Media anchura del camellón central. */
+  camellon: 4.2,
+  /** Distancia del centro a los edificios. */
+  fachada: { x: 21, z: 17 },
   /** Boca de los túneles por donde entra y sale el tráfico. */
   tunel: { x: 117, z: 102, fondo: 21, alto: 6 },
   /** Final de la calle a la que sigue el jugador si no choca. */
   finNorte: -150,
-  rampa: { x: 3.7, ancho: 7.4, zBaja: 58, zAlta: 168, zFin: 206, alto: 11, muro: 1 },
-  salida: { x: 3.7, z: 197 },
+  rampa: { x: 0, ancho: 7.4, zBaja: 58, zAlta: 168, zFin: 206, alto: 11, muro: 1 },
+  salida: { x: 0, z: 197 },
+  /** Pads de turbo en el piso: alternan de lado para que haya que buscarlos. */
+  pads: [
+    { x: 1.9, z: 146 },
+    { x: -1.9, z: 102 },
+    { x: 1.9, z: 54 },
+  ],
+  pad: { ancho: 2.6, largo: 7 },
 };
 
 /** Altura de la rampa de aproximación en un punto z. */

@@ -53,14 +53,16 @@ export function generarTrafico(cruce: DatosCruce): PlanVehiculo[] {
   const azar = crearAzar(cruce.semilla);
   const plan: PlanVehiculo[] = [];
   const intentos = cruce.vehiculos * 400;
+  const porCarril = cruce.carriles.map(() => 0);
   let fallos = 0;
   let tipo = elegirTipo(azar);
   for (let i = 0; i < intentos && plan.length < cruce.vehiculos; i++) {
     const colores = VEHICULOS[tipo].colores;
+    // Primero el carril más vacío; si ahí no cabe tras varios intentos, el siguiente.
+    const orden = porCarril.map((_, c) => c).sort((a, b) => porCarril[a]! - porCarril[b]! || a - b);
     const candidato: PlanVehiculo = {
       tipo,
-      // Se llenan los carriles por turnos para que ninguno quede vacío.
-      carril: (plan.length + fallos) % cruce.carriles.length,
+      carril: orden[Math.floor(fallos / 25) % orden.length]!,
       paso: azar() * cruce.periodo,
       color: colores[Math.floor(azar() * colores.length)]!,
     };
@@ -71,6 +73,8 @@ export function generarTrafico(cruce: DatosCruce): PlanVehiculo[] {
       continue;
     }
     plan.push(candidato);
+    porCarril[candidato.carril]!++;
+    fallos = 0;
     tipo = elegirTipo(azar);
   }
   return plan;
