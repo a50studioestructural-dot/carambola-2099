@@ -20,20 +20,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18203a; }
 #marcador { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 2px 10px rgb(0 0 0 / 70%); }
 #tablero { position: absolute; top: 1.6rem; left: 2rem; display: grid; }
 #tablero strong { font-size: 3.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
-#tablero span { font-size: 1.2rem; color: var(--suave); }
 #tacometro { position: absolute; right: 2rem; bottom: 1.6rem; display: flex; align-items: baseline; gap: .5rem; }
 #tacometro strong { font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
 #tacometro span { font-size: 1.2rem; color: var(--suave); }
-#aviso { position: absolute; left: 0; right: 0; bottom: 14vh; text-align: center; font-size: 1.7rem; }
+#aviso { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 3.4rem; font-weight: 700; }
+#aviso.nitro { color: #c39bff; }
+#aviso.explosion { color: #ffd34d; }
 
-#aviso.turbo { font-size: 3.4rem; font-weight: 700; color: #ffc21a; }
-#aviso.detonar { font-size: 2.8rem; font-weight: 700; color: #ff8a3c; }
 .barra { height: .7rem; margin-top: .3rem; background: rgb(0 0 0 / 55%); border-radius: 3px; overflow: hidden; }
 .barra i { display: block; height: 100%; background: var(--cian); transform-origin: left; }
 #barras { position: absolute; left: 2rem; bottom: 1.8rem; width: 16rem; display: grid; gap: .8rem; font-size: 1.1rem; }
-#explosion .barra { height: 1.1rem; }
+#explosion { height: 1.1rem; }
 #explosion i { background: #ff8a3c; }
-#explosion.llena .barra { outline: 3px solid #ffd34d; }
+#explosion.llena { outline: 3px solid #ffd34d; }
 #explosion.llena i { background: #ffd34d; }
 #nitro i { background: #a56bff; }
 #combo { margin-top: .9rem; width: 9rem; }

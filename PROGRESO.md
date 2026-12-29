@@ -3,7 +3,7 @@
 ## Estado
 
 - Fase 1 (Choque): aprobada por el usuario en la versión 0.2.0.
-- **Fase 2 (Mecánicas): versión 0.3.0 programada, en espera de que el usuario la juegue.**
+- **Fase 2 (Mecánicas): el usuario jugó la 0.3.0 y le gustó; pidió menos texto en pantalla, corregido en la 0.3.1.**
 - Siguiente: Fase 3 (Progreso). No empieza sin su visto bueno.
 
 ## Qué agrega la Fase 2
@@ -45,7 +45,7 @@
 
 ## Pendientes
 
-- Reporte F3 con la versión 0.3.0. El de la 0.2.0 dio 60 fps en una GTX 1060 con 60 vehículos (tarjeta: 7.97 ms).
+- Reporte F3 de la 0.3.0: 60 fps en una GTX 1060 con 60 vehículos (tarjeta: 5.29 ms).
 - Balance de puntos: en intentos automáticos, jugar activo da cerca del doble que soltar el control.
 - Medallas y ranking llegan en la Fase 3.
 
@@ -57,6 +57,7 @@
 - El usuario la jugó: golpes y sonido flojos, rozar contaba como choque, siempre el mismo tráiler. Corregido en 0.2.0.
 - Jugó la 0.2.0 y la aprobó; pidió más pedazos volando y menos volumen.
 - Fase 2 programada (0.3.0).
+- La jugó: explosión, pedazos y control aéreo bien; demasiado texto en pantalla. Corregido en 0.3.1.
 
 ## Ideas del usuario para el modo LIBRE
 

@@ -29,6 +29,7 @@ Ambos usan la misma ciudad y la misma física.
 | Tamaño del cruce | Dos avenidas de seis carriles, tres por sentido |
 | Cámara lenta | Aprobada como está |
 | Tras jugar la 0.2.0 | Golpes, explosiones y control aprobados; más pedazos volando y volumen al 80 % |
+| Pantalla | Poco texto: cada instrucción sale al centro una sola vez; las barras no llevan letrero |
 | Modo LIBRE | El usuario irá mandando ideas; se anotan en `PROGRESO.md` y se deciden al llegar a la Fase 4 |
 | Cruces fijos | 9, tres por zona, además de los generados por semilla |
 
