@@ -18,6 +18,7 @@ interface Motor {
 export class Sonido {
   private ctx: AudioContext | null = null;
   private salida!: GainNode;
+  private volumen!: GainNode;
   private efectos!: BiquadFilterNode;
   private motor: Motor | null = null;
   private metal: AudioBuffer[] = [];
@@ -57,7 +58,10 @@ export class Sonido {
     limitador.ratio.value = 14;
     limitador.attack.value = 0.003;
     limitador.release.value = 0.22;
-    this.salida.connect(limitador).connect(ctx.destination);
+    // El volumen va después del limitador; antes, el limitador compensaría la reducción.
+    this.volumen = ctx.createGain();
+    this.volumen.gain.value = ajustes.volumen * 1.25;
+    this.salida.connect(limitador).connect(this.volumen).connect(ctx.destination);
 
     this.efectos = ctx.createBiquadFilter();
     this.efectos.type = 'lowpass';
@@ -127,7 +131,7 @@ export class Sonido {
     const { ctx, motor } = this;
     if (!ctx || !motor) return;
     const t = ctx.currentTime;
-    this.salida.gain.setTargetAtTime(ajustes.volumen * 1.25, t, 0.03);
+    this.volumen.gain.setTargetAtTime(ajustes.volumen * 1.25, t, 0.03);
     this.efectos.frequency.setTargetAtTime(tiempo < 0.9 ? 700 + 5200 * tiempo : 18000, t, tiempo < 0.9 ? 0.05 : 0.18);
     // Cinco marchas: el tono sube y cae, como un motor que cambia.
     const marcha = Math.min(4.999, rapidez * 5);

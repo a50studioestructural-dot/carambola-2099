@@ -40,7 +40,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #18203a; }
 #combo b { font-size: 2.6rem; line-height: 1; color: #ffd34d; font-variant-numeric: tabular-nums; }
 #combo i { background: #ffd34d; }
 
-.pantalla { position: fixed; left: 0; top: 0; bottom: 0; width: min(30rem, 100%); padding: 3rem; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1rem; background: linear-gradient(90deg, rgb(10 13 24 / 94%) 55%, transparent); overflow-y: auto; }
+.pantalla { position: fixed; left: 0; top: 0; bottom: 0; width: min(30rem, 100%); padding: 3rem; display: flex; flex-direction: column; justify-content: safe center; align-items: flex-start; gap: 1rem; background: linear-gradient(90deg, rgb(10 13 24 / 94%) 55%, transparent); overflow-y: auto; }
 .hanzi { margin: 0; font-size: 2.2rem; color: var(--cian); letter-spacing: .3em; }
 h1 { margin: 0 0 1rem; font-size: 3.6rem; line-height: .95; }
 h2 { margin: 0; font-size: 2.2rem; line-height: 1.1; }
