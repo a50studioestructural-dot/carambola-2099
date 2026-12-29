@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { V3 } from '../sim/vec';
 
-const BOLAS = 360;
+const BOLAS = 460;
 const HUMOS = 200;
 const ONDAS = 8;
 const LUCES = 3;
@@ -90,18 +90,23 @@ export class Fuego {
     b.giro = azar(1);
   }
 
+  /** Onda de color sobre el piso, sin fuego. */
+  anillo(p: V3, color: number, radio: number): void {
+    const o = this.ondas[this.io]!;
+    this.io = (this.io + 1) % ONDAS;
+    o.vida = 0.45;
+    o.radio = radio;
+    o.malla.material.color.set(color);
+    o.malla.position.set(p.x, 0.3, p.z);
+    o.malla.visible = true;
+  }
+
   /** alcance separa el tamaño de la onda del tamaño del fuego. */
   explotar(p: V3, tamano: number, onda = 0xffb070, alcance = tamano): void {
     for (let i = 0; i < 24; i++) this.bola(p, 1.6 * tamano, 13 * tamano, 14 * tamano, 1.6 * tamano, 0.62);
     for (let i = 0; i < 4; i++) this.bola(p, 0.9, 3, 4, 2.3 * tamano, 0.2);
     for (let i = 0; i < 9; i++) this.nube(p, 1.8 * tamano, 3.5, 2.2 * tamano, 2.3);
-    const o = this.ondas[this.io]!;
-    this.io = (this.io + 1) % ONDAS;
-    o.vida = 0.45;
-    o.radio = 15 * alcance;
-    o.malla.position.set(p.x, 0.3, p.z);
-    o.malla.material.color.set(onda);
-    o.malla.visible = true;
+    this.anillo(p, onda, 15 * alcance);
     const l = this.luces[this.il]!;
     this.il = (this.il + 1) % LUCES;
     l.vida = 0.5;

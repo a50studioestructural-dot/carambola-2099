@@ -12,7 +12,7 @@ export const PUNTUACION = {
     ventana: 3,
     max: 10,
     /** Cuánto sube el multiplicador cada acción. "grande" se suma si el autobús, tráiler o pipa lo golpeé yo. */
-    sube: { directo: 0.35, detonado: 0.15, grande: 0.3, pipa: 0.6, vuelo: 0.5 },
+    sube: { directo: 0.35, detonado: 0.15, grande: 0.3, pipa: 0.6, vuelo: 0.5, bonus: 0.5 },
   },
 
   /** Mi auto en el aire: puntos por segundo a partir del mínimo. */

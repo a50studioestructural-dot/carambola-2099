@@ -25,7 +25,11 @@
     <section id="inicio" class="pantalla" hidden>
       <p class="hanzi" lang="zh">连环撞</p>
       <h1>CARAMBOLA 2099</h1>
-      <button id="jugar" class="principal">Jugar</button>
+      <p id="inicio-avance"></p>
+      <div class="fila">
+        <button id="jugar" class="principal">Jugar</button>
+        <button id="abrir-garaje" class="secundario">Garaje</button>
+      </div>
       <dl class="teclas">
         <div><dt>W A S D</dt><dd>Manejar, también después de chocar</dd></div>
         <div><dt>Shift</dt><dd>Nitro, también con clic derecho</dd></div>
@@ -47,8 +51,29 @@
     <section id="final" class="pantalla" hidden>
       <h2 id="final-titulo"></h2>
       <p id="final-total"></p>
+      <p id="final-medalla"></p>
       <table><tbody id="final-desglose"></tbody></table>
-      <button id="reintentar" class="principal">Reintentar (R)</button>
+      <p id="final-creditos"></p>
+      <p id="final-premio"></p>
+      <div class="fila">
+        <button id="reintentar" class="principal">Reintentar (R)</button>
+        <button id="final-garaje" class="secundario">Garaje</button>
+      </div>
+    </section>
+
+    <section id="garaje" class="pantalla" hidden>
+      <p id="garaje-creditos"></p>
+      <p id="garaje-clase"></p>
+      <h2 id="garaje-nombre"></h2>
+      <p id="garaje-texto"></p>
+      <div id="garaje-stats"></div>
+      <div class="fila">
+        <button id="garaje-antes" class="secundario" aria-label="Auto anterior">◀</button>
+        <button id="garaje-accion" class="principal"></button>
+        <button id="garaje-despues" class="secundario" aria-label="Auto siguiente">▶</button>
+      </div>
+      <p id="garaje-nota"></p>
+      <button id="garaje-jugar">Jugar</button>
     </section>
 
     <aside id="panel" hidden>

@@ -3,6 +3,7 @@ export const CONSEJOS = {
   arrancar: { texto: 'Pulsa W para arrancar', dura: 5 },
   nitro: { texto: 'Mantén Shift: nitro', dura: 2.2 },
   control: { texto: 'Mueve tu auto con WASD', dura: 2.5 },
+  bonus: { texto: 'Choca los que traen un rombo', dura: 3 },
   explosion: { texto: 'Clic: EXPLOSIÓN', dura: 4 },
 } as const;
 

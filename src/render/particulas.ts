@@ -165,6 +165,22 @@ export class Particulas {
     this.chispear(pos, vel, 30);
   }
 
+  /** Un objeto de la calle hecho pedazos. volumen: 0 chico, 1 grande como una parada. */
+  astillar(pos: V3, vel: V3, volumen: number, color: number, conVidrio: boolean): void {
+    const n = Math.round(4 + 26 * volumen);
+    for (let i = 0; i < n; i++) this.lamina(pos, vel, 5 + 5 * volumen, 7, color, i < 7 * volumen);
+    if (conVidrio) this.vidrio(pos, vel, Math.round(12 + 50 * volumen), 8);
+    this.chispear(pos, vel, Math.round(4 + 10 * volumen));
+  }
+
+  /** Lluvia de billetes del blindado. */
+  billetes(pos: V3): void {
+    for (let i = 0; i < 150; i++) {
+      const x = this.laminas.lanzar(pos, { x: 0, y: 10, z: 0 }, 11, 15, 6, Math.random() < 0.7 ? 0x4fd675 : 0xffd166);
+      x.e.set(0.55, 0.02, 0.28);
+    }
+  }
+
   /** Recorre las piezas en llamas que siguen en el aire. */
   cadaArdiente(hacer: (p: V3) => void): void {
     this.ardiendo = this.ardiendo.filter((x) => x.vida > 0 && x.p.y > 0.3);
