@@ -36,8 +36,12 @@ async function arrancar(): Promise<void> {
   const entrada = new Entrada();
   let estado: Estado = 'menu';
   let desdeImpacto = Infinity;
+  let desdeDetonacion = Infinity;
+  let conNitro = false;
   let reloj = 0;
   let siguienteLlama = 0;
+  let turnoLlama = 0;
+  let mayorCarambola = 3;
   let acumulado = 0;
   let anterior = performance.now();
   const lado = new THREE.Vector3();
@@ -48,7 +52,7 @@ async function arrancar(): Promise<void> {
     hud.pantalla(null);
     hud.limpiar();
     escena.reparar();
-    desdeImpacto = Infinity;
+    desdeImpacto = desdeDetonacion = Infinity;
     sim.iniciarPrueba();
     estado = 'jugando';
   });
@@ -68,7 +72,7 @@ async function arrancar(): Promise<void> {
     escena.reparar();
     hud.limpiar();
     hud.pantalla(null);
-    desdeImpacto = Infinity;
+    desdeImpacto = desdeDetonacion = Infinity;
     acumulado = 0;
     estado = 'jugando';
   }
@@ -100,10 +104,12 @@ async function arrancar(): Promise<void> {
   document.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement === lienzo) camara.moverMouse(e.movementX, e.movementY);
   });
-  lienzo.addEventListener('mousedown', () => {
+  lienzo.addEventListener('mousedown', (e) => {
     if (estado !== 'jugando' || sim.fase === 'prueba') return;
     if (!document.pointerLockElement) capturarMouse();
+    if (e.button !== 0) return;
     if (sim.fase === 'vista') empezar('aproximacion');
+    else sim.detonar();
   });
   window.addEventListener('blur', pausar);
   window.addEventListener('keydown', (e) => {
@@ -143,10 +149,13 @@ async function arrancar(): Promise<void> {
   function avivar(dt: number): void {
     siguienteLlama -= dt;
     if (siguienteLlama > 0) return;
-    siguienteLlama = 0.05;
-    if (sim.turbo > 0 && sim.fase === 'aproximacion') {
-      for (const s of [-0.6, 0.6]) escena.fuego.llama(hacia.set(s, -0.2, 2.5).applyQuaternion(escena.rotJugador).add(escena.posJugador), true);
+    const chorro = (sim.turbo > 0 && sim.fase === 'aproximacion') || sim.nitroActivo;
+    siguienteLlama = chorro ? 0.016 : 0.05;
+    if (chorro) {
+      for (const s of [-0.6, 0.6]) escena.fuego.llama(hacia.set(s, -0.2, 2.5).applyQuaternion(escena.rotJugador).add(escena.posJugador), true, sim.jugador.velPrevia);
+      if ((turnoLlama = (turnoLlama + 1) % 3) > 0) return;
     }
+    escena.particulas.cadaArdiente((p) => escena.fuego.estela(p));
     const quemados = sim.trafico.filter((m) => m.explotado && m.estado !== 'fuera');
     for (let i = 0; i < Math.min(3, quemados.length); i++) {
       const m = quemados[Math.floor(Math.random() * quemados.length)]!;
@@ -158,6 +167,7 @@ async function arrancar(): Promise<void> {
     for (const e of sim.eventos) {
       if (e.clase === 'impacto') {
         desdeImpacto = 0;
+        mayorCarambola = 3;
         camara.sacudir(1);
         camara.empujar(-14);
       } else if (e.clase === 'turbo') {
@@ -172,12 +182,24 @@ async function arrancar(): Promise<void> {
         const { distancia, donde } = ubicar(e.pos);
         sonido.explosion(e.tamano, distancia, donde, tiempo);
         escena.fuego.explotar(e.pos, e.tamano);
-        escena.particulas.golpe(e.pos, { x: 0, y: 6, z: 0 }, 1, 0x2a2c33);
+        escena.particulas.desarmar(e.pos, e.tamano, e.color);
         escena.quemar(e.id);
         camara.sacudir((0.85 * e.tamano * 40) / (40 + distancia));
       } else if (e.clase === 'puntos') {
-        hud.sumar(e.pos, e.puntos);
+        hud.sumar(e.pos, e.puntos, e.eslabon > mayorCarambola ? `Carambola de ${e.eslabon}` : '');
+        mayorCarambola = Math.max(mayorCarambola, e.eslabon);
         camara.atender(e.pos.x, e.pos.z);
+      } else if (e.clase === 'accion') {
+        hud.sumar(e.pos, e.puntos, e.cual === 'pipa' ? 'Pipa' : `Vuelo de ${e.segundos.toFixed(1)} s`, true);
+      } else if (e.clase === 'barraLlena') {
+        sonido.barraLlena();
+      } else if (e.clase === 'detonacion') {
+        desdeDetonacion = 0;
+        sonido.explosion(2.2, 0, 0, tiempo);
+        escena.fuego.explotar(e.pos, 1, 0x35e0ff, 1.7);
+        escena.particulas.desarmar(e.pos, 2, sim.jugador.color);
+        camara.sacudir(1);
+        camara.empujar(14);
       } else if (e.clase === 'fin') {
         hud.resultado(sim, e.motivo === 'sinImpacto');
         hud.pantalla('final');
@@ -191,7 +213,7 @@ async function arrancar(): Promise<void> {
         // Los pesados mueven la cámara aunque cambien poco de velocidad.
         const empuje = Math.min(1, fuerza * (0.5 + peso * 2.2));
         camara.sacudir((empuje * (e.id === ID_JUGADOR ? 0.75 : 0.45) * 22) / (22 + distancia));
-        if (e.cambio > 3.5) escena.particulas.golpe(e.pos, e.vel, fuerza, e.color);
+        if (e.cambio > 3.5) escena.particulas.golpe(e.pos, e.vel, fuerza, peso, e.color);
       }
     }
     sim.eventos.length = 0;
@@ -201,8 +223,9 @@ async function arrancar(): Promise<void> {
     if (estado !== 'jugando') return '';
     if (sim.fase === 'vista') return 'Mira el tráfico. Pulsa W para arrancar';
     if (sim.fase === 'aproximacion' && sim.turbo > 0) return 'TURBO';
-    if (sim.fase === 'aproximacion' && sim.tiempoFase < 3) return 'Pisa las flechas amarillas y estréllate en el cruce';
-    if (sim.fase === 'choque' && desdeImpacto > 0.4 && desdeImpacto < 3.5 && sim.control > 0) return 'Sigue dirigiendo tu auto con WASD';
+    if (sim.fase === 'choque' && sim.carga >= 1) return 'Clic: EXPLOSIÓN';
+    if (sim.fase === 'aproximacion' && sim.tiempoFase < 3) return 'Pisa las flechas amarillas. Shift: nitro';
+    if (sim.fase === 'choque' && desdeImpacto > 0.4 && desdeImpacto < 3.5 && sim.control > 0) return 'Sigue dirigiendo tu auto con WASD y Shift';
     if (sim.fase === 'prueba') return 'Prueba de carga';
     return '';
   }
@@ -227,12 +250,18 @@ async function arrancar(): Promise<void> {
       sim.rumboCamara = camara.direccion;
       reloj += dt;
       desdeImpacto += dt;
-      if (sim.fase === 'choque') tiempo = camaraLenta(desdeImpacto);
+      desdeDetonacion += dt;
+      if (sim.fase === 'choque') tiempo = Math.min(camaraLenta(desdeImpacto), desdeDetonacion < 0.3 ? 0.25 : 1);
       acumulado += dt * tiempo;
       while (acumulado >= DT) {
         sim.paso();
         acumulado -= DT;
       }
+      if (sim.nitroActivo && !conNitro) {
+        sonido.turbo();
+        camara.empujar(6);
+      }
+      conNitro = sim.nitroActivo;
       atenderEventos(tiempo);
       if (estado === 'menu' && sim.tiempoFase > 60) sim.reiniciar('vista');
       if (estado === 'jugando' && sim.fase === 'vista' && sim.tiempoFase > PARTIDA.vistaPrevia) empezar('aproximacion');
@@ -247,7 +276,7 @@ async function arrancar(): Promise<void> {
       escena.fuego.actualizar(dt * tiempo);
       sonido.actualizar(
         estado === 'jugando' && sim.fase === 'aproximacion',
-        sim.velocidadJugador / ajustes.velocidadMax, sim.mandos.acelerar, sim.turbo > 0, tiempo,
+        sim.velocidadJugador / ajustes.velocidadMax, sim.mandos.acelerar, sim.turbo > 0 || sim.nitroActivo, sim.nitroActivo, tiempo,
       );
       camara.actualizar(dt, sim, escena.posJugador, escena.rotJugador);
       if (sim.fase === 'vista' || sim.fase === 'prueba') escena.enfocarSombras(0, 0);

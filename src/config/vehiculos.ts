@@ -1,5 +1,5 @@
 /** Tipos de vehículo: tamaño (metros), peso (kg) y puntos. */
-export type TipoVehiculo = 'auto' | 'camioneta' | 'autobus' | 'trailer';
+export type TipoVehiculo = 'auto' | 'camioneta' | 'autobus' | 'trailer' | 'pipa';
 
 export interface DatosVehiculo {
   nombre: string;
@@ -14,6 +14,8 @@ export interface DatosVehiculo {
   /** Qué tan seguido aparece en el tráfico. */
   frecuencia: number;
   colores: number[];
+  /** Cuántos hay siempre, como mínimo, en un cruce. */
+  minimo?: number;
 }
 
 export const VEHICULOS: Record<TipoVehiculo, DatosVehiculo> = {
@@ -32,6 +34,11 @@ export const VEHICULOS: Record<TipoVehiculo, DatosVehiculo> = {
   trailer: {
     nombre: 'Tráiler', plural: 'Tráileres', largo: 14, ancho: 2.55, alto: 3.8, masa: 14000, puntos: 3000, resistencia: 78, frecuencia: 0.1,
     colores: [0xd6dde2, 0xc8443a, 0x2b5fb0],
+  },
+  // Lleva combustible: pocos golpes bastan para que explote, y arrasa con todo alrededor.
+  pipa: {
+    nombre: 'Pipa', plural: 'Pipas', largo: 12, ancho: 2.55, alto: 3.5, masa: 12000, puntos: 2500, resistencia: 24, frecuencia: 0.03,
+    colores: [0xffa21a], minimo: 2,
   },
 };
 

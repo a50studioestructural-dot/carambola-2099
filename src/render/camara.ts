@@ -87,7 +87,7 @@ export class Camara {
     // Cuando mi auto ya casi no se mueve, la cámara voltea a ver la carambola.
     if (!manejando && sim.tiempoFase > 1) {
       // Mientras yo siga moviendo el auto, la vista se queda conmigo.
-      const mando = sim.fase === 'choque' && sim.mandos.acelerar + sim.mandos.frenar + Math.abs(sim.mandos.girar) > 0 && sim.control > 0;
+      const mando = sim.fase === 'choque' && sim.mandos.acelerar + sim.mandos.frenar + Math.abs(sim.mandos.girar) > 0 && sim.control > 0 || sim.nitroActivo;
       const quieto = sim.velocidadJugador < 7 && !mando;
       this.interes = THREE.MathUtils.clamp(this.interes + (quieto ? dt / 1.4 : mando ? -dt / 0.8 : 0), 0, 1);
     }
@@ -109,7 +109,7 @@ export class Camara {
     this.cam.position.copy(this.pos);
     this.cam.lookAt(this.mira);
     this.patada *= Math.exp(-3.2 * dt);
-    this.ajustarFov((manejando ? 60 + rapidez * rapidez * 20 + (sim.turbo > 0 ? 14 : 0) : 60) + this.patada, this.corte ? 1 : 1 - Math.exp(-5 * dt));
+    this.ajustarFov((manejando ? 60 + rapidez * rapidez * 20 + (sim.turbo > 0 || sim.nitroActivo ? 14 : 0) : sim.nitroActivo ? 72 : 60) + this.patada, this.corte ? 1 : 1 - Math.exp(-5 * dt));
     this.corte = false;
 
     this.trauma = Math.max(0, this.trauma - dt * 1.3);

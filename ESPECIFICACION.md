@@ -28,6 +28,8 @@ Ambos usan la misma ciudad y la misma física.
 | Rozar un muro | No cuenta como choque |
 | Tamaño del cruce | Dos avenidas de seis carriles, tres por sentido |
 | Cámara lenta | Aprobada como está |
+| Tras jugar la 0.2.0 | Golpes, explosiones y control aprobados; más pedazos volando y volumen al 80 % |
+| Modo LIBRE | El usuario irá mandando ideas; se anotan en `PROGRESO.md` y se deciden al llegar a la Fase 4 |
 | Cruces fijos | 9, tres por zona, además de los generados por semilla |
 
 ## 3. Tráfico
@@ -55,6 +57,8 @@ Ambos usan la misma ciudad y la misma física.
 - **[S]** Después del primer impacto sigue entrando tráfico durante 5 s.
 - **[S]** Cada vehículo acumula daño y explota al llegar a su límite; los grandes aguantan más.
 - **[S]** El control tras el impacto dura 4 s de uso y se recupera un poco con cada vehículo que golpeo yo.
+- **[S]** La barra de EXPLOSIÓN se llena con 8 vehículos; cada uso pide 5 más. Con la barra llena, el intento espera 4 s de calma en lugar de 2.
+- **[S]** Los vehículos que lanza mi explosión dan puntos, pero no recargan su propia barra.
 - **[S]** Si pasan 20 s sin impacto, el intento termina con cero puntos.
 
 ## 5. Modo LIBRE
@@ -72,7 +76,9 @@ Ambos usan la misma ciudad y la misma física.
 - **[S]** Un evento es un intento de CRUCE, un CAOS o, en LIBRE, un combo.
 - **[S]** Fórmula: `suma de (valor base x bono de carambola) x multiplicador`.
   - Bono de carambola: +25 % por cada nivel de profundidad de la cadena.
-  - Multiplicador único, de x1 a x10: lo suben las acciones encadenadas y, con más fuerza, autobuses y tráileres.
+  - Multiplicador único, de x1 a x10: lo suben las acciones encadenadas y, con más fuerza, autobuses, tráileres y pipas.
+  - **[S]** Solo lo suben los golpes míos, mi explosión, mis vuelos y las pipas. Los choques entre otros dan puntos, no multiplicador.
+  - **[S]** Un vuelo de 1 s o más da 600 puntos por segundo; una pipa que explota, 2,500 extra.
 - También puntúan: rebase al ras, sentido contrario, derrape, salto, caer de nivel y explotar una pipa.
 - Combo: menos de 3 s entre acciones. Al terminar, los puntos se guardan.
 - **[S]** En CRUCE y en CAOS el multiplicador no se corta: todo el intento es un solo evento.
@@ -82,6 +88,7 @@ Ambos usan la misma ciudad y la misma física.
 
 - Ganar puntos carga la barra; las acciones de riesgo la cargan más rápido.
 - Mantener la tecla la consume: más velocidad, campo de visión más abierto, estela y sonido.
+- **[S]** Después del impacto, el nitro empuja al auto destrozado como cohete.
 - Chocar con boost da más fuerza y más puntos (**[S]** +50 %).
 
 ## 8. Recompensas
@@ -120,7 +127,7 @@ Ambos usan la misma ciudad y la misma física.
 
 - Teclas reconfigurables. **[S]** Esc queda fija, porque el navegador la reserva para soltar el mouse.
 - **[S]** La cámara sigue al auto; el mouse la gira y se recentra sola.
-- **[S]** El nitro tendrá una tecla alterna, porque Shift puede activar las teclas especiales de Windows.
+- **[S]** El clic derecho también es nitro, porque Shift puede activar las teclas especiales de Windows.
 
 ## 11. Técnica
 

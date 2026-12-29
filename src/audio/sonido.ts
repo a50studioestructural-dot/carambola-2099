@@ -1,5 +1,5 @@
 import { ajustes } from '../config/ajustes';
-import { sintetizarEco, sintetizarExplosion, sintetizarMetal, sintetizarTurbo, sintetizarVidrio } from './sintesis';
+import { sintetizarAviso, sintetizarEco, sintetizarExplosion, sintetizarMetal, sintetizarTurbo, sintetizarVidrio } from './sintesis';
 
 const MAX_VOCES = 34;
 
@@ -18,12 +18,14 @@ interface Motor {
 export class Sonido {
   private ctx: AudioContext | null = null;
   private salida!: GainNode;
+  private volumen!: GainNode;
   private efectos!: BiquadFilterNode;
   private motor: Motor | null = null;
   private metal: AudioBuffer[] = [];
   private explosiones: AudioBuffer[] = [];
   private vidrio!: AudioBuffer;
   private turboB!: AudioBuffer;
+  private avisoB!: AudioBuffer;
   private voces = 0;
   private ultimo = 0;
   private ultimoRoce = 0;
@@ -47,6 +49,7 @@ export class Sonido {
     this.explosiones = [5, 14, 29].map((x) => aBuffer(sintetizarExplosion(hz, x)));
     this.vidrio = aBuffer(sintetizarVidrio(hz));
     this.turboB = aBuffer(sintetizarTurbo(hz));
+    this.avisoB = aBuffer(sintetizarAviso(hz));
 
     this.salida = ctx.createGain();
     const limitador = ctx.createDynamicsCompressor();
@@ -55,7 +58,10 @@ export class Sonido {
     limitador.ratio.value = 14;
     limitador.attack.value = 0.003;
     limitador.release.value = 0.22;
-    this.salida.connect(limitador).connect(ctx.destination);
+    // El volumen va después del limitador; antes, el limitador compensaría la reducción.
+    this.volumen = ctx.createGain();
+    this.volumen.gain.value = ajustes.volumen * 1.25;
+    this.salida.connect(limitador).connect(this.volumen).connect(ctx.destination);
 
     this.efectos = ctx.createBiquadFilter();
     this.efectos.type = 'lowpass';
@@ -121,11 +127,11 @@ export class Sonido {
   }
 
   /** Se llama en cada cuadro. rapidez 0 a 1.4; acelera 0 a 1; tiempo = velocidad del juego. */
-  actualizar(encendido: boolean, rapidez: number, acelera: number, turbo: boolean, tiempo: number): void {
+  actualizar(encendido: boolean, rapidez: number, acelera: number, turbo: boolean, nitro: boolean, tiempo: number): void {
     const { ctx, motor } = this;
     if (!ctx || !motor) return;
     const t = ctx.currentTime;
-    this.salida.gain.setTargetAtTime(ajustes.volumen * 1.25, t, 0.03);
+    this.volumen.gain.setTargetAtTime(ajustes.volumen * 1.25, t, 0.03);
     this.efectos.frequency.setTargetAtTime(tiempo < 0.9 ? 700 + 5200 * tiempo : 18000, t, tiempo < 0.9 ? 0.05 : 0.18);
     // Cinco marchas: el tono sube y cae, como un motor que cambia.
     const marcha = Math.min(4.999, rapidez * 5);
@@ -135,7 +141,7 @@ export class Sonido {
     motor.alto.frequency.setTargetAtTime(f * 1.503, t, 0.05);
     motor.filtro.frequency.setTargetAtTime(260 + 900 * vuelta * (0.4 + 0.6 * acelera) + (turbo ? 1100 : 0), t, 0.06);
     motor.nivel.gain.setTargetAtTime(encendido ? 0.1 + 0.1 * acelera + (turbo ? 0.06 : 0) : 0, t, encendido ? 0.08 : 0.03);
-    motor.viento.gain.setTargetAtTime(encendido ? 0.16 * rapidez * rapidez : 0, t, 0.1);
+    motor.viento.gain.setTargetAtTime((encendido ? 0.16 * rapidez * rapidez : 0) + (nitro ? 0.4 : 0), t, nitro ? 0.04 : 0.1);
   }
 
   /** fuerza 0 a 1; peso 0 (ligero) a 1 (tráiler); lado -1 a 1. */
@@ -164,6 +170,10 @@ export class Sonido {
 
   turbo(): void {
     if (this.ctx) this.tocar(this.turboB, 0.9, 1, 0);
+  }
+
+  barraLlena(): void {
+    if (this.ctx) this.tocar(this.avisoB, 0.45, 1, 0);
   }
 
   roce(fuerza: number, lado: number): void {

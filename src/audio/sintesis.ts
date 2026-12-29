@@ -116,6 +116,19 @@ export function sintetizarTurbo(hz: number): Float32Array {
   return normalizar(s);
 }
 
+/** Aviso de barra de explosión llena: dos notas metálicas que suben. */
+export function sintetizarAviso(hz: number): Float32Array {
+  const n = Math.floor(hz * 0.7);
+  const s = new Float32Array(n);
+  for (const [inicio, f] of [[0, 587], [0.1, 880]] as const) {
+    for (let i = Math.floor(inicio * hz); i < n; i++) {
+      const t = i / hz - inicio;
+      s[i]! += (Math.sin(TAU * f * t) + 0.4 * Math.sin(TAU * f * 2.01 * t)) * Math.min(1, t * 200) * Math.exp(-t * 8);
+    }
+  }
+  return normalizar(s);
+}
+
 /** Eco de una calle entre rascacielos. */
 export function sintetizarEco(hz: number, canal: number): Float32Array {
   const azar = crearAzar(90 + canal);

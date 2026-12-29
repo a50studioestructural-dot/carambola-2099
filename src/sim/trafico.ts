@@ -55,7 +55,10 @@ export function generarTrafico(cruce: DatosCruce): PlanVehiculo[] {
   const intentos = cruce.vehiculos * 400;
   const porCarril = cruce.carriles.map(() => 0);
   let fallos = 0;
-  let tipo = elegirTipo(azar);
+  // Primero los obligatorios (las pipas), mientras hay lugar de sobra.
+  const pendientes = TIPOS.flatMap((t) => Array.from({ length: cruce.vehiculos > 0 ? (VEHICULOS[t].minimo ?? 0) : 0 }, () => t));
+  const siguiente = (): TipoVehiculo => pendientes.pop() ?? elegirTipo(azar);
+  let tipo = siguiente();
   for (let i = 0; i < intentos && plan.length < cruce.vehiculos; i++) {
     const colores = VEHICULOS[tipo].colores;
     // Primero el carril más vacío; si ahí no cabe tras varios intentos, el siguiente.
@@ -75,7 +78,7 @@ export function generarTrafico(cruce: DatosCruce): PlanVehiculo[] {
     plan.push(candidato);
     porCarril[candidato.carril]!++;
     fallos = 0;
-    tipo = elegirTipo(azar);
+    tipo = siguiente();
   }
   return plan;
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { V3 } from '../sim/vec';
 
-const BOLAS = 260;
+const BOLAS = 360;
 const HUMOS = 200;
 const ONDAS = 8;
 const LUCES = 3;
@@ -29,14 +29,14 @@ export class Fuego {
   private readonly e = new THREE.Vector3();
   private readonly eje = new THREE.Vector3(0.4, 0.8, 0.2).normalize();
   private readonly c = new THREE.Color();
-  private readonly blanco = new THREE.Color(1, 0.93, 0.7);
+  private readonly blanco = new THREE.Color(1, 0.72, 0.32);
   private readonly naranja = new THREE.Color(1, 0.36, 0.05);
   private readonly rojo = new THREE.Color(0.28, 0.02, 0);
   private static readonly NADA = new THREE.Matrix4().makeScale(0, 0, 0);
 
   constructor(escena: THREE.Scene) {
     const g = new THREE.IcosahedronGeometry(1, 1);
-    this.fuego = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), BOLAS);
+    this.fuego = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), BOLAS);
     this.humo = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0x34353f, transparent: true, opacity: 0.42, depthWrite: false }), HUMOS);
     this.fuego.renderOrder = 3;
     this.humo.renderOrder = 2;
@@ -69,7 +69,7 @@ export class Fuego {
     for (const l of this.luces) { l.vida = 0; l.luz.intensity = 0; }
   }
 
-  private bola(p: V3, disperso: number, rapidez: number, sube: number, radio: number, vida: number): void {
+  private bola(p: V3, disperso: number, rapidez: number, sube: number, radio: number, vida: number): Bola {
     const b = this.bolas[this.ib]!;
     this.ib = (this.ib + 1) % BOLAS;
     b.vida = b.total = vida * (0.7 + Math.random() * 0.6);
@@ -77,6 +77,7 @@ export class Fuego {
     b.v.set(azar(rapidez), Math.random() * sube, azar(rapidez));
     b.radio = radio * (0.6 + Math.random() * 0.7);
     b.giro = azar(4);
+    return b;
   }
 
   private nube(p: V3, disperso: number, rapidez: number, radio: number, vida: number): void {
@@ -89,15 +90,17 @@ export class Fuego {
     b.giro = azar(1);
   }
 
-  explotar(p: V3, tamano: number): void {
+  /** alcance separa el tamaño de la onda del tamaño del fuego. */
+  explotar(p: V3, tamano: number, onda = 0xffb070, alcance = tamano): void {
     for (let i = 0; i < 24; i++) this.bola(p, 1.6 * tamano, 13 * tamano, 14 * tamano, 1.6 * tamano, 0.62);
     for (let i = 0; i < 4; i++) this.bola(p, 0.9, 3, 4, 2.3 * tamano, 0.2);
     for (let i = 0; i < 9; i++) this.nube(p, 1.8 * tamano, 3.5, 2.2 * tamano, 2.3);
     const o = this.ondas[this.io]!;
     this.io = (this.io + 1) % ONDAS;
     o.vida = 0.45;
-    o.radio = 15 * tamano;
+    o.radio = 15 * alcance;
     o.malla.position.set(p.x, 0.3, p.z);
+    o.malla.material.color.set(onda);
     o.malla.visible = true;
     const l = this.luces[this.il]!;
     this.il = (this.il + 1) % LUCES;
@@ -106,12 +109,21 @@ export class Fuego {
   }
 
   /** Llama pequeña que sigue saliendo de los vehículos quemados y del escape con turbo. */
-  llama(p: V3, turbo: boolean): void {
-    if (turbo) this.bola(p, 0.25, 1, 1, 0.42, 0.2);
+  llama(p: V3, turbo: boolean, vel?: V3): void {
+    if (turbo) {
+      const b = this.bola(p, 0.12, 0.6, 0.6, 0.42, 0.16);
+      // Sale casi pegada al escape, para que se vea como un chorro y no como bolas sueltas.
+      if (vel) b.v.addScaledVector(vel as THREE.Vector3, 0.72);
+    }
     else {
       this.bola(p, 0.7, 0.6, 3.2, 0.75, 0.4);
       if (Math.random() < 0.3) this.nube(p, 0.5, 0.6, 0.95, 1.7);
     }
+  }
+
+  /** Estela corta de una pieza que vuela ardiendo. */
+  estela(p: V3): void {
+    this.bola(p, 0.1, 0.4, 0.8, 0.34, 0.35);
   }
 
   actualizar(dt: number): void {
