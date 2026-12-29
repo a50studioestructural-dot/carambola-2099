@@ -10,6 +10,7 @@ import { crearModelo } from './modelos';
 import { Mobiliario } from './objetos';
 import { Particulas } from './particulas';
 import type { Modelo } from './piezas';
+import { Rayos } from './rayos';
 
 interface Lote {
   moviles: Movil[];
@@ -27,6 +28,7 @@ export class Escena {
   readonly escena = new THREE.Scene();
   readonly particulas: Particulas;
   readonly fuego: Fuego;
+  readonly rayos: Rayos;
   readonly mobiliario: Mobiliario;
   readonly reflejo: THREE.Texture;
   private readonly pintura: THREE.MeshStandardMaterial;
@@ -85,6 +87,7 @@ export class Escena {
     this.escena.add(this.marcas);
     this.particulas = new Particulas(this.escena);
     this.fuego = new Fuego(this.escena);
+    this.rayos = new Rayos(this.escena);
     this.pads = (this.escena.getObjectByName('pads') as THREE.Mesh).material as THREE.MeshBasicMaterial;
   }
 
@@ -151,6 +154,7 @@ export class Escena {
   /** Deja todo como nuevo para el siguiente intento. */
   reparar(): void {
     this.usados.clear();
+    this.rayos.limpiar();
     this.particulas.limpiar();
     this.fuego.limpiar();
     for (const lote of this.lotes) {

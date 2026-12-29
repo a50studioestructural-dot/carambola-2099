@@ -1,5 +1,5 @@
 import { ajustes } from '../config/ajustes';
-import { sintetizarAviso, sintetizarEco, sintetizarExplosion, sintetizarMetal, sintetizarTurbo, sintetizarVidrio } from './sintesis';
+import { sintetizarAviso, sintetizarEco, sintetizarExplosion, sintetizarMetal, sintetizarRayo, sintetizarRetumbo, sintetizarTurbo, sintetizarVidrio } from './sintesis';
 
 const MAX_VOCES = 34;
 
@@ -26,6 +26,8 @@ export class Sonido {
   private vidrio!: AudioBuffer;
   private turboB!: AudioBuffer;
   private avisoB!: AudioBuffer;
+  private rayoB!: AudioBuffer;
+  private retumboB!: AudioBuffer;
   private voces = 0;
   private ultimo = 0;
   private ultimoRoce = 0;
@@ -50,6 +52,8 @@ export class Sonido {
     this.vidrio = aBuffer(sintetizarVidrio(hz));
     this.turboB = aBuffer(sintetizarTurbo(hz));
     this.avisoB = aBuffer(sintetizarAviso(hz));
+    this.rayoB = aBuffer(sintetizarRayo(hz));
+    this.retumboB = aBuffer(sintetizarRetumbo(hz));
 
     this.salida = ctx.createGain();
     const limitador = ctx.createDynamicsCompressor();
@@ -170,6 +174,14 @@ export class Sonido {
 
   turbo(): void {
     if (this.ctx) this.tocar(this.turboB, 0.9, 1, 0);
+  }
+
+  rayo(lado: number, tono = 1): void {
+    if (this.ctx) this.tocar(this.rayoB, 0.8, tono * (0.9 + Math.random() * 0.25), lado);
+  }
+
+  retumbo(): void {
+    if (this.ctx) this.tocar(this.retumboB, 1.2, 1, 0);
   }
 
   barraLlena(): void {

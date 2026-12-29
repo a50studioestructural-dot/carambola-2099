@@ -6,7 +6,7 @@ export const NOMBRE_MEDALLA: Record<Medalla, string> = { bronce: 'Bronce', plata
 
 export type IdCruce = 'avenidas';
 export const CRUCES: Record<IdCruce, { nombre: string; medallas: Record<Medalla, number> }> = {
-  avenidas: { nombre: 'Doce carriles', medallas: { bronce: 350000, plata: 650000, oro: 950000 } },
+  avenidas: { nombre: 'Doce carriles', medallas: { bronce: 550000, plata: 800000, oro: 1100000 } },
 };
 
 export const CREDITOS = {

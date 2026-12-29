@@ -18,9 +18,11 @@ export class Fuego {
   private readonly humo: THREE.InstancedMesh;
   private readonly bolas = nuevas(BOLAS);
   private readonly humos = nuevas(HUMOS);
-  private readonly ondas: { malla: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>; vida: number; radio: number }[] = [];
+  private readonly ondas: { malla: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>; vida: number; total: number; radio: number }[] = [];
   private readonly luces: { luz: THREE.PointLight; vida: number }[] = [];
   private ib = 0;
+  /** Desde dónde se mira: lo que está muy cerca se encoge para no tapar la pantalla. */
+  private readonly ojo = new THREE.Vector3(0, 1000, 0);
   private ih = 0;
   private io = 0;
   private il = 0;
@@ -51,7 +53,7 @@ export class Fuego {
       const malla = new THREE.Mesh(aro, new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       malla.visible = false;
       escena.add(malla);
-      this.ondas.push({ malla, vida: 0, radio: 1 });
+      this.ondas.push({ malla, vida: 0, total: 1, radio: 1 });
     }
     for (let i = 0; i < LUCES; i++) {
       const luz = new THREE.PointLight(0xff8a3c, 0, 60, 1.4);
@@ -91,10 +93,10 @@ export class Fuego {
   }
 
   /** Onda de color sobre el piso, sin fuego. */
-  anillo(p: V3, color: number, radio: number): void {
+  anillo(p: V3, color: number, radio: number, vida = 0.45): void {
     const o = this.ondas[this.io]!;
     this.io = (this.io + 1) % ONDAS;
-    o.vida = 0.45;
+    o.vida = o.total = vida;
     o.radio = radio;
     o.malla.material.color.set(color);
     o.malla.position.set(p.x, 0.3, p.z);
@@ -127,12 +129,13 @@ export class Fuego {
   }
 
   /** Estela corta de una pieza que vuela ardiendo. */
-  estela(p: V3): void {
-    this.bola(p, 0.1, 0.4, 0.8, 0.34, 0.35);
+  estela(p: V3, radio = 0.34): void {
+    this.bola(p, 0.1, 0.4, 0.8, radio, 0.35);
   }
 
-  actualizar(dt: number): void {
+  actualizar(dt: number, ojo: THREE.Vector3): void {
     if (dt <= 0) return;
+    this.ojo.copy(ojo);
     this.mover(this.bolas, this.fuego, dt, 2.4, (b, i) => {
       const t = 1 - b.vida / b.total;
       if (t < 0.35) this.c.lerpColors(this.blanco, this.naranja, t / 0.35);
@@ -148,7 +151,7 @@ export class Fuego {
     for (const o of this.ondas) {
       if (o.vida <= 0) continue;
       o.vida -= dt;
-      const t = 1 - Math.max(0, o.vida) / 0.45;
+      const t = 1 - Math.max(0, o.vida) / o.total;
       o.malla.visible = o.vida > 0;
       o.malla.scale.setScalar(1 + o.radio * (1 - (1 - t) ** 2));
       o.malla.material.opacity = 0.75 * (1 - t);
@@ -169,7 +172,7 @@ export class Fuego {
       b.p.addScaledVector(b.v, dt);
       if (b.p.y < 0.3) b.p.y = 0.3;
       this.q.setFromAxisAngle(this.eje, b.giro * b.vida);
-      malla.setMatrixAt(i, this.m.compose(b.p, this.q, this.e.setScalar(b.radio * escala(b, i))));
+      malla.setMatrixAt(i, this.m.compose(b.p, this.q, this.e.setScalar(b.radio * escala(b, i) * Math.min(1, Math.max(0, (b.p.distanceTo(this.ojo) - 2.5) / 11)))));
     });
     malla.instanceMatrix.needsUpdate = true;
   }

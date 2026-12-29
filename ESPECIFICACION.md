@@ -35,6 +35,7 @@ Ambos usan la misma ciudad y la misma física.
 | Cómo se consiguen los autos | Unos con créditos y otros con medallas |
 | Cruces nuevos | Se abren al superar cierta cantidad de puntos: alcanzable, pero no a la primera |
 | Cosas que se rompen | Postes, barriles, casetas, paraderos y peatones. **[S]** Los peatones son robots, porque no hay personas en escena |
+| Acción por auto | Cada modelo suma algo propio a la explosión del clic, sin otra tecla ni otra barra |
 | Modo LIBRE | El usuario irá mandando ideas; se anotan en `PROGRESO.md` y se deciden al llegar a la Fase 4 |
 | Cruces fijos | 9, tres por zona, además de los generados por semilla |
 
@@ -75,6 +76,19 @@ Ambos usan la misma ciudad y la misma física.
 | Imán | Atrae lo que lo rodea y luego explota |
 | Blindado | Da 250 créditos y 5,000 puntos |
 | Batería | Llena el nitro, la explosión y el control |
+
+**Acción de cada auto.** Empieza al detonar la barra de EXPLOSIÓN:
+
+| Auto | Acción | Qué hace |
+|---|---|---|
+| Relámpago | Rayo | Salta entre 5 vehículos cercanos y los explota |
+| Don Tractor | Arado | Por 3 s nada lo frena y avienta todo a los lados |
+| Ejecutivo | Hackeo | Toma el control de 6 vehículos y los estrella donde estoy |
+| Bravío | Bala | Sale disparado hacia donde apunto y atraviesa todo |
+| Rinoceronte | Cornada | Lanza al más pesado que tenga cerca hacia donde hay más vehículos |
+| Centella | Meteoro | Planea y cae como bomba |
+| Volcán | Erupción | Arroja 8 rocas que explotan al caer |
+| Titán | Terremoto | Una onda levanta lo que hay a 46 m |
 
 **Objetos.** Postes, barriles, barriles explosivos, robots, botes, bancas, casetas y paradas dan puntos, no frenan a nadie y no cuentan como primer impacto.
 
@@ -126,7 +140,7 @@ Ambos usan la misma ciudad y la misma física.
 | Volcán | Experimental | Medalla de oro |
 | Titán | Camión | 90,000 créditos |
 
-- **[S]** Medallas del primer cruce: bronce 350,000, plata 650,000 y oro 950,000 puntos.
+- **[S]** Medallas del primer cruce: bronce 550,000, plata 800,000 y oro 1,100,000 puntos. Si cambian los requisitos, lo ganado se conserva.
 - **[S]** Un crédito por cada 1,000 puntos. La primera vez, cada medalla paga además 1,000, 2,500 y 5,000.
 - Meta: primer auto nuevo en unos 15 min; el último en unas 8 h.
 - Reto diario, 3 misiones rotativas y modificadores: lluvia, baja gravedad, hora pico y solo tráileres.

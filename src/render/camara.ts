@@ -87,19 +87,19 @@ export class Camara {
     // Cuando mi auto ya casi no se mueve, la cámara voltea a ver la carambola.
     if (!manejando && sim.tiempoFase > 1) {
       // Mientras yo siga moviendo el auto, la vista se queda conmigo.
-      const mando = sim.fase === 'choque' && sim.mandos.acelerar + sim.mandos.frenar + Math.abs(sim.mandos.girar) > 0 && sim.control > 0 || sim.nitroActivo;
+      const mando = sim.fase === 'choque' && sim.mandos.acelerar + sim.mandos.frenar + Math.abs(sim.mandos.girar) > 0 && sim.control > 0 || sim.nitroActivo || sim.acciones.activa;
       const quieto = sim.velocidadJugador < 7 && !mando;
       this.interes = THREE.MathUtils.clamp(this.interes + (quieto ? dt / 1.4 : mando ? -dt / 0.8 : 0), 0, 1);
     }
     const i = this.interes * this.interes * (3 - 2 * this.interes);
     // Los autos altos necesitan más distancia para que no tapen la calle.
     const talla = 1 + Math.max(0, sim.jugador.medio.y - 0.7) * 0.42;
-    const lejos = manejando ? (6.6 + rapidez * 1.6) * talla : 15 + 17 * i;
+    const lejos = manejando ? (6.6 + rapidez * 1.6) * talla : sim.acciones.rasante ? 11.5 : 15 + 17 * i;
     const alto = (manejando ? 0.27 : 0.42 + 0.16 * i) + this.mouseY;
     const giro = this.rumbo + this.mouseX;
 
     // Tras el impacto la cámara persigue con más calma, para que se vea el vuelo.
-    const k = this.corte ? 1 : 1 - Math.exp(-(manejando ? 22 : 6) * dt);
+    const k = this.corte ? 1 : 1 - Math.exp(-(manejando ? 22 : sim.acciones.rasante ? 14 : 6) * dt);
     this.b.copy(objetivo).lerp(this.accion, i * 0.88);
     this.b.y += manejando ? 1.1 + Math.max(0, sim.jugador.medio.y - 0.7) * 0.8 : 0.6;
     this.mira.lerp(this.b, k);
@@ -107,7 +107,7 @@ export class Camara {
     const libre = this.distancia(sim, this.mira, this.velMira);
     this.a.copy(this.mira).addScaledVector(this.velMira, libre);
     if (this.a.y < 0.7) this.a.y = 0.7;
-    this.pos.lerp(this.a, this.corte ? 1 : 1 - Math.exp(-(manejando ? 16 : 4.5) * dt));
+    this.pos.lerp(this.a, this.corte ? 1 : 1 - Math.exp(-(manejando ? 16 : sim.acciones.rasante ? 9 : 4.5) * dt));
     this.cam.position.copy(this.pos);
     this.cam.lookAt(this.mira);
     this.patada *= Math.exp(-3.2 * dt);

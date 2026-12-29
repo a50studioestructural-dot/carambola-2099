@@ -7,6 +7,7 @@ import { DETONACION, NITRO, PUNTUACION } from '../config/puntuacion';
 import { BARRIL, OBJETOS, type ClaseObjeto } from '../config/objetos';
 import { PARTIDA } from '../config/partida';
 import { VEHICULOS, esGrande, type Bonus, type TipoVehiculo } from '../config/vehiculos';
+import { Acciones } from './acciones';
 import { crearAzar, type Azar } from './azar';
 import { crearBloques, type Bloque } from './escenario';
 import { Objetos, type Objeto } from './objetos';
@@ -23,6 +24,8 @@ export const ID_NADIE = -2;
 const GRUPO_MURO_RAMPA = (0x0002 << 16) | 0x0001;
 const GRUPO_TRAFICO = (0x0001 << 16) | 0xffff;
 const GRUPO_JUGADOR = (0x0001 << 16) | 0xfffd;
+/** Atraviesa vehículos: solo toca piso y edificios. */
+const GRUPO_ATRAVIESA = (0x0002 << 16) | 0xfffc;
 
 export type Fase = 'vista' | 'aproximacion' | 'choque' | 'final' | 'prueba';
 
@@ -66,6 +69,9 @@ export type Evento =
   | { clase: 'accion'; cual: 'vuelo' | 'pipa'; puntos: number; segundos: number; pos: V3 }
   | { clase: 'barraLlena' }
   | { clase: 'detonacion'; pos: V3 }
+  | { clase: 'accionAuto'; cual: IdAuto; pos: V3 }
+  | { clase: 'rayo'; desde: V3; hasta: V3 }
+  | { clase: 'roca'; desde: V3; hasta: V3; espera: number; dura: number }
   | { clase: 'turbo' }
   | { clase: 'roce'; pos: V3; vel: V3; fuerza: number }
   | { clase: 'bonus'; cual: Bonus; id: number; pos: V3 }
@@ -89,6 +95,7 @@ export class Simulacion {
   readonly jugador: Movil;
   readonly marcador = new Marcador();
   readonly objetos: Objetos;
+  readonly acciones = new Acciones(this);
   idAuto: IdAuto = 'relampago';
   auto: DatosAuto = AUTOS.relampago;
   /** Créditos que soltaron los blindados en este intento. */
@@ -126,7 +133,7 @@ export class Simulacion {
   private chasis: RAPIER.Collider | undefined;
   private readonly rayo = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   private readonly cruce: DatosCruce;
-  private azar: Azar;
+  azar: Azar;
   private relojTrafico = 0;
   private tiempoCalma = 0;
   private readonly padsUsados = new Set<number>();
@@ -166,6 +173,11 @@ export class Simulacion {
     // Bajo el auto: solo choca cuando ya está destrozado y no lo sostienen las ruedas.
     this.ruedas = this.agregarCaja(j, a / 2 - 0.1, hueco / 2, l / 2 - 0.3, -h / 2 + hueco / 2, 1);
     this.reiniciar('vista');
+  }
+
+  /** Mi auto deja de chocar con los vehículos, para pasar por encima de todo. */
+  atravesar(si: boolean): void {
+    for (const c of [this.chasis, this.ruedas]) c?.setCollisionGroups(si ? GRUPO_ATRAVIESA : GRUPO_JUGADOR);
   }
 
   get masaAuto(): number {
@@ -288,6 +300,7 @@ export class Simulacion {
     this.bonusUsados.clear();
     this.cohetes = [];
     this.imanes = [];
+    this.acciones.cancelar();
     this.objetos.reiniciar();
     for (const m of this.trafico) {
       m.cuerpo.setEnabled(true);
@@ -404,7 +417,10 @@ export class Simulacion {
     if (this.fase === 'aproximacion') this.guiarEnRampa();
     this.objetos.mover(this.relojTrafico);
     if (this.fase !== 'vista') this.arrollar();
-    if (this.fase === 'choque') this.avanzarBonus();
+    if (this.fase === 'choque') {
+      this.avanzarBonus();
+      this.acciones.paso();
+    }
     if (this.fase === 'choque' || this.fase === 'prueba') this.quemarMechas();
     if (this.fase === 'choque') {
       this.marcador.combo.avanzar(DT);
@@ -451,7 +467,7 @@ export class Simulacion {
     m.cuerpo.setEnabled(false);
   }
 
-  private soltar(m: Movil): void {
+  soltar(m: Movil): void {
     if (m.estado !== 'ruta') return;
     m.estado = 'golpeado';
     m.cuerpo.setGravityScale(1, true);
@@ -499,7 +515,7 @@ export class Simulacion {
   }
 
   /** Cuenta un vehículo recién golpeado: puntos, combo y las barras de explosión, nitro y control. */
-  private contar(m: Movil, eslabon: number, como: 'directo' | 'detonado' | null): void {
+  contar(m: Movil, eslabon: number, como: 'directo' | 'detonado' | null): void {
     if (m.eslabon === 0) m.eslabon = eslabon;
     if (this.fase !== 'choque') return;
     const tipo = m.tipo!;
@@ -542,7 +558,7 @@ export class Simulacion {
     if (this.nitroActivo) this.nitro = Math.max(0, this.nitro - DT / NITRO.duracion);
   }
 
-  /** Detona la barra llena: lanza lo cercano y me da otro impulso. */
+  /** Detona la barra llena: lanza lo cercano, me da otro impulso y empieza la acción de mi auto. */
   detonar(): boolean {
     if (this.fase !== 'choque' || this.carga < 1) return false;
     this.carga = 0;
@@ -575,6 +591,7 @@ export class Simulacion {
     }, true);
     const al = () => (this.azar() - 0.5) * 7;
     j.cuerpo.setAngvel({ x: al(), y: al() * 0.5, z: al() }, true);
+    this.acciones.empezar();
     return true;
   }
 
@@ -644,7 +661,7 @@ export class Simulacion {
     this.sumarDano(m, relativa * Math.max(0.45, reparto) * (mio ? 1.15 * this.potencia : 0.5), mio ? 0.12 : 0.35);
   }
 
-  private sumarDano(m: Movil, dano: number, demora: number): void {
+  sumarDano(m: Movil, dano: number, demora: number): void {
     if (m.id === ID_JUGADOR || m.explotado || m.mecha >= 0) return;
     m.dano += dano * ajustes.dano;
     if (m.dano >= VEHICULOS[m.tipo!].resistencia) m.mecha = demora * (0.7 + this.azar() * 0.8);
@@ -658,7 +675,7 @@ export class Simulacion {
     }
   }
 
-  private explotar(m: Movil): void {
+  explotar(m: Movil): void {
     m.mecha = -1;
     m.explotado = true;
     this.explosiones++;
@@ -675,7 +692,7 @@ export class Simulacion {
   }
 
   /** Efecto de una explosión sobre todo lo que la rodea. m: el vehículo que explotó, si fue uno. */
-  private onda(centro: V3, tamano: number, eslabon: number, m: Movil | null, dano = 1, fuerza = 1): void {
+  onda(centro: V3, tamano: number, eslabon: number, m: Movil | null, dano = 1, fuerza = 1): void {
     const radio = ajustes.explosionRadio * tamano;
     this.romperCerca(centro, radio * 0.7, eslabon);
     for (const o of [...this.trafico, this.jugador]) {
@@ -732,7 +749,7 @@ export class Simulacion {
     this.eventos.push({ clase: 'objeto', cual: o.clase, pos: { ...o.pos }, vel: { ...vel } });
   }
 
-  private romperCerca(centro: V3, radio: number, eslabon: number): void {
+  romperCerca(centro: V3, radio: number, eslabon: number): void {
     for (const o of this.objetos.lista) {
       if (o.estado !== 0) continue;
       const dx = o.pos.x - centro.x;
@@ -868,12 +885,13 @@ export class Simulacion {
 
   private terminar(motivo: 'calma' | 'tiempo' | 'sinImpacto'): void {
     this.fase = 'final';
+    this.acciones.cancelar();
     this.tiempoFase = 0;
     this.eventos.push({ clase: 'fin', motivo });
   }
 
   private todoQuieto(): boolean {
-    if (this.seMueve(this.jugador) || this.cohetes.length > 0 || this.imanes.length > 0) return false;
+    if (this.seMueve(this.jugador) || this.cohetes.length > 0 || this.imanes.length > 0 || this.acciones.activa) return false;
     // Fallé a todos: no hay carambola que esperar.
     if (this.marcador.vehiculos === 0) return true;
     for (const m of this.trafico) {
@@ -971,7 +989,7 @@ export class Simulacion {
   }
 
   /** Hacia dónde empujan WASD, en relación con la cámara. null si no hay tecla. */
-  private direccionMando(): { x: number; z: number } | null {
+  direccionMando(): { x: number; z: number } | null {
     const { acelerar, frenar, girar } = this.mandos;
     const adelante = acelerar - frenar;
     if (adelante === 0 && girar === 0) return null;
@@ -983,6 +1001,8 @@ export class Simulacion {
 
   /** Después del impacto todavía mando: WASD empuja el auto destrozado y el nitro lo vuelve cohete. */
   private controlar(): void {
+    // Estas acciones llevan ellas mismas el auto.
+    if (this.acciones.rasante || this.acciones.actual === 'centella') return;
     let dir = this.direccionMando();
     if (!dir && this.nitroActivo) dir = { x: -Math.sin(this.rumboCamara), z: -Math.cos(this.rumboCamara) };
     if (!dir || (this.control <= 0 && !this.nitroActivo)) return;
