@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { ajustes } from '../config/ajustes';
 import { PUNTUACION } from '../config/puntuacion';
 import { VEHICULOS } from '../config/vehiculos';
 import type { Simulacion } from '../sim/simulacion';
 import type { V3 } from '../sim/vec';
+import { CONSEJOS, type Consejo } from './consejos';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 export const numero = (n: number): string => Math.round(n).toLocaleString('es-MX');
@@ -21,16 +21,17 @@ export class Hud {
   private readonly v = new THREE.Vector3();
   private readonly velocidad = $('velocidad');
   private readonly puntos = $('puntos');
-  private readonly cuenta = $('cuenta');
+  private readonly tablero = $('tablero');
+  private readonly tacometro = $('tacometro');
   private readonly aviso = $('aviso');
-  private readonly barras = Object.fromEntries((['explosion', 'nitro', 'control'] as const).map((b) => [b, { caja: $(b), nivel: $(`${b}-nivel`) }]));
+  private readonly barras = Object.fromEntries((['explosion', 'nitro'] as const).map((b) => [b, { caja: $(b), nivel: $(`${b}-nivel`) }]));
   private readonly combo = $('combo');
   private readonly mult = $('mult');
   private readonly comboNivel = $('combo-nivel');
 
   constructor() {
     const capa = $('letreros');
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 6; i++) {
       const el = document.createElement('div');
       el.className = 'letrero';
       capa.append(el);
@@ -43,11 +44,12 @@ export class Hud {
     $('marcador').hidden = cual === 'inicio' || cual === 'final';
   }
 
-  avisar(texto: string): void {
+  avisar(cual: Consejo | null): void {
+    const texto = cual ? CONSEJOS[cual].texto : '';
     if (this.aviso.textContent === texto) return;
     this.aviso.textContent = texto;
-    this.aviso.classList.toggle('turbo', texto === 'TURBO');
-    this.aviso.classList.toggle('detonar', texto.startsWith('Clic'));
+    // Toma el color de su barra, para relacionarlos sin más letreros.
+    this.aviso.className = cual ?? '';
   }
 
   limpiar(): void {
@@ -55,7 +57,7 @@ export class Hud {
     for (const l of this.letreros) { l.vida = 0; l.el.style.opacity = '0'; }
   }
 
-  private llenar(cual: 'explosion' | 'nitro' | 'control', cuanto: number, visible: boolean): void {
+  private llenar(cual: 'explosion' | 'nitro', cuanto: number, visible: boolean): void {
     const b = this.barras[cual]!;
     b.caja.hidden = !visible;
     b.caja.classList.toggle('llena', cuanto >= 1);
@@ -76,16 +78,16 @@ export class Hud {
     const choque = sim.fase === 'choque';
     this.llenar('explosion', sim.carga, choque);
     this.llenar('nitro', sim.nitro, choque || sim.fase === 'aproximacion');
-    this.llenar('control', sim.control / ajustes.controlDuracion, choque);
+    // Cada momento muestra solo lo que sirve: velocidad al llegar, puntos al chocar.
+    this.tacometro.hidden = sim.fase !== 'aproximacion';
+    this.tablero.hidden = !choque;
     const { combo } = sim.marcador;
-    this.combo.hidden = !choque || combo.cadena === 0;
+    this.combo.hidden = combo.multiplicador <= 1;
     this.mult.textContent = `x${combo.multiplicador.toFixed(1)}`;
     this.comboNivel.style.transform = `scaleX(${combo.resta / PUNTUACION.combo.ventana})`;
     this.mostrado += (sim.marcador.total - this.mostrado) * (1 - Math.exp(-9 * dt));
     if (Math.abs(sim.marcador.total - this.mostrado) < 5) this.mostrado = sim.marcador.total;
     this.puntos.textContent = numero(this.mostrado);
-    const n = sim.marcador.vehiculos;
-    this.cuenta.textContent = `${n} ${n === 1 ? 'vehículo' : 'vehículos'}`;
     for (const l of this.letreros) {
       if (l.vida <= 0) continue;
       l.vida -= dt;

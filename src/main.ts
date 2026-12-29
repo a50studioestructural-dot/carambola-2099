@@ -6,6 +6,7 @@ import { PARTIDA } from './config/partida';
 import { Camara } from './render/camara';
 import { Escena } from './render/escena';
 import { DT, ID_JUGADOR, Simulacion, iniciarFisica } from './sim/simulacion';
+import { Consejos, type Consejo } from './ui/consejos';
 import { Entrada } from './ui/entrada';
 import { Hud } from './ui/hud';
 import { Panel } from './ui/panel';
@@ -25,6 +26,15 @@ export function camaraLenta(t: number): number {
   return 1;
 }
 
+/** Algunos navegadores bloquean el guardado; el juego sigue funcionando sin él. */
+function guardado(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 async function arrancar(): Promise<void> {
   await iniciarFisica();
   const lienzo = document.getElementById('juego') as HTMLCanvasElement;
@@ -33,6 +43,7 @@ async function arrancar(): Promise<void> {
   const camara = new Camara();
   const sonido = new Sonido();
   const hud = new Hud();
+  const consejos = new Consejos(guardado());
   const entrada = new Entrada();
   let estado: Estado = 'menu';
   let desdeImpacto = Infinity;
@@ -186,7 +197,8 @@ async function arrancar(): Promise<void> {
         escena.quemar(e.id);
         camara.sacudir((0.85 * e.tamano * 40) / (40 + distancia));
       } else if (e.clase === 'puntos') {
-        hud.sumar(e.pos, e.puntos, e.eslabon > mayorCarambola ? `Carambola de ${e.eslabon}` : '');
+        // Con decenas de choques a la vez, solo se anuncian los míos, los grandes y los récords de cadena.
+        if (e.eslabon === 1 || e.puntos >= 2000 || e.eslabon > mayorCarambola) hud.sumar(e.pos, e.puntos, e.eslabon > mayorCarambola ? `Carambola de ${e.eslabon}` : '');
         mayorCarambola = Math.max(mayorCarambola, e.eslabon);
         camara.atender(e.pos.x, e.pos.z);
       } else if (e.clase === 'accion') {
@@ -219,15 +231,14 @@ async function arrancar(): Promise<void> {
     sim.eventos.length = 0;
   }
 
-  function textoAviso(): string {
-    if (estado !== 'jugando') return '';
-    if (sim.fase === 'vista') return 'Mira el tráfico. Pulsa W para arrancar';
-    if (sim.fase === 'aproximacion' && sim.turbo > 0) return 'TURBO';
-    if (sim.fase === 'choque' && sim.carga >= 1) return 'Clic: EXPLOSIÓN';
-    if (sim.fase === 'aproximacion' && sim.tiempoFase < 3) return 'Pisa las flechas amarillas. Shift: nitro';
-    if (sim.fase === 'choque' && desdeImpacto > 0.4 && desdeImpacto < 3.5 && sim.control > 0) return 'Sigue dirigiendo tu auto con WASD y Shift';
-    if (sim.fase === 'prueba') return 'Prueba de carga';
-    return '';
+  /** La instrucción que viene al caso en este momento, si la hay. */
+  function consejoDelMomento(): Consejo | null {
+    if (estado !== 'jugando') return null;
+    if (sim.fase === 'vista') return 'arrancar';
+    if (sim.fase === 'aproximacion' && sim.tiempoFase > 0.4) return 'nitro';
+    if (sim.fase !== 'choque') return null;
+    if (sim.carga >= 1) return 'explosion';
+    return desdeImpacto > 0.4 && sim.control > 0 ? 'control' : null;
   }
 
   let manual = false;
@@ -282,7 +293,8 @@ async function arrancar(): Promise<void> {
       if (sim.fase === 'vista' || sim.fase === 'prueba') escena.enfocarSombras(0, 0);
       else escena.enfocarSombras(escena.posJugador.x, escena.posJugador.z - 18);
       hud.actualizar(dt, sim, camara.cam, window.innerWidth, window.innerHeight);
-      hud.avisar(textoAviso());
+      consejos.actualizar(dt, consejoDelMomento());
+      hud.avisar(consejos.actual);
     }
     if (!dibujar) return;
     panel.gpu.empezar();
